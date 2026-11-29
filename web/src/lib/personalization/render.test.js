@@ -12,7 +12,11 @@ describe("recipient name personalization", () => {
   it("accepts valid names and rejects short, long, or unsupported values", () => {
     const nameField = SARA_BOOK.characters[0].nameField;
 
-    expect(validateRecipientName("Sara O'Neil", nameField)).toBe("");
+    expect(validateRecipientName("Sara", nameField)).toBe("");
+    expect(validateRecipientName("Alexandria", nameField)).toBe("");
+    expect(validateRecipientName("Alexandrias", nameField)).toContain("no more than");
+    expect(validateRecipientName("Sara O'Ne", nameField)).toContain("letters");
+    expect(validateRecipientName("Sara-Nic", nameField)).toContain("letters");
     expect(validateRecipientName("A", nameField)).toContain("at least");
     expect(validateRecipientName("A name that is too long", nameField)).toContain("no more than");
     expect(validateRecipientName("Sara123", nameField)).toContain("letters");

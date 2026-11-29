@@ -79,7 +79,7 @@ const SARA_BOOK = {
   priceFrom: 20000,
   featured: true,
   published: true,
-  coverImage: `${ART_ROOT}/${defaultVariant}/${defaultVariant}/${defaultVariant}.jpg`,
+  coverImage: "/CoverBook.jpg",
   galleryImages,
   cover: {
     label: "Pink cover",
@@ -97,7 +97,7 @@ const SARA_BOOK = {
       label: "Child",
       nameField: {
         minLength: 2,
-        maxLength: 14,
+        maxLength: 10,
       },
       skinTones,
       hairColours,

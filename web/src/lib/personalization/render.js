@@ -9,8 +9,8 @@ export function validateRecipientName(value, nameField) {
     return `Please enter no more than ${nameField.maxLength} characters.`;
   }
 
-  if (!/^[A-Za-z]+(?:[ '-][A-Za-z]+)*$/.test(name)) {
-    return "Use letters, spaces, apostrophes, or hyphens only.";
+  if (!/^[A-Za-z]+$/.test(name)) {
+    return "Use letters only.";
   }
 
   return "";

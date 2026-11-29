@@ -27,6 +27,8 @@ const APPEARANCE_STEPS = [
   { id: "hairStyle", label: "Hair style" },
 ];
 
+const PREVIEW_PAGE_COUNT = 4;
+
 export default function PersonalizationWizard({ book }) {
   const character = book.characters[0];
   const [step, setStep] = useState(0);
@@ -39,15 +41,20 @@ export default function PersonalizationWizard({ book }) {
   const [sender, setSender] = useState("");
   const [pageIndex, setPageIndex] = useState(0);
   const [showNameError, setShowNameError] = useState(false);
+  const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
+  const [pdfError, setPdfError] = useState("");
 
   const selection = { skinTone, hairColour, hairStyle };
+  const previewPageCount = Math.min(PREVIEW_PAGE_COUNT, book.storyPages.length);
+  const isLockedPreview =
+    pageIndex >= previewPageCount && previewPageCount < book.storyPages.length;
   const nameError = showNameError ? validateRecipientName(name, character.nameField) : "";
   const nameIsValid = !validateRecipientName(name, character.nameField);
   const title = renderNameTokens(book.titleTemplate, [
     { id: character.id, name: name.trim() || "Your name" },
   ]);
   const portraitPath = getCharacterPortraitPath(book, selection);
-  const currentPage = book.storyPages[pageIndex];
+  const currentPage = book.storyPages[Math.min(pageIndex, book.storyPages.length - 1)];
   const currentPageText = renderNameTokens(currentPage.text, [{ id: character.id, name }]);
 
   function continueFlow() {
@@ -73,6 +80,29 @@ export default function PersonalizationWizard({ book }) {
     setStep((current) => Math.max(current - 1, 0));
   }
 
+  async function downloadPdf() {
+    setIsGeneratingPdf(true);
+    setPdfError("");
+
+    try {
+      const { downloadPersonalizedPdf } = await import("@/lib/personalization/createPdf");
+      await downloadPersonalizedPdf({
+        book,
+        selection,
+        name: name.trim(),
+        title,
+        dedication: dedication.trim(),
+        sender: sender.trim(),
+      });
+    } catch (error) {
+      setPdfError(
+        error instanceof Error ? error.message : "The personalized PDF could not be created.",
+      );
+    } finally {
+      setIsGeneratingPdf(false);
+    }
+  }
+
   function renderStepContent() {
     if (step === 0) {
       return (
@@ -83,9 +113,6 @@ export default function PersonalizationWizard({ book }) {
               <h2 id="name-title">Who is this story for?</h2>
               <p>We’ll weave their name into the story and cover.</p>
             </div>
-            <span className={`${styles.status} ${nameIsValid ? styles.valid : ""}`}>
-              {nameIsValid ? "Name ready" : "Your name"}
-            </span>
           </div>
 
           <label className={styles.fieldLabel} htmlFor="recipient-name">
@@ -114,8 +141,7 @@ export default function PersonalizationWizard({ book }) {
             </p>
           ) : null}
           <p className={styles.helpText} id="name-help">
-            Use 2–{character.nameField.maxLength} letters. Spaces, apostrophes, and hyphens are
-            welcome.
+            Use 2–{character.nameField.maxLength} letters only.
           </p>
 
           {nameIsValid ? (
@@ -145,10 +171,10 @@ export default function PersonalizationWizard({ book }) {
                 key={item.id}
                 className={`${styles.appearanceStep} ${
                   appearanceStep === index ? styles.appearanceStepCurrent : ""
-                } ${appearanceStep > index ? styles.appearanceStepComplete : ""}`}
+                }`}
                 aria-current={appearanceStep === index ? "step" : undefined}
               >
-                <span>{appearanceStep > index ? "✓" : index + 1}</span>
+                <span>{index + 1}</span>
                 {item.label}
               </li>
             ))}
@@ -183,7 +209,6 @@ export default function PersonalizationWizard({ book }) {
                       />
                       <span className={styles.colorPatch} style={{ backgroundColor: option.color }} />
                       <span>{option.label}</span>
-                      <span className={styles.optionCode}>{skinTone === option.id ? "Selected" : ""}</span>
                     </label>
                   ))}
                 </div>
@@ -210,7 +235,6 @@ export default function PersonalizationWizard({ book }) {
                       />
                       <span className={styles.colorPatch} style={{ backgroundColor: option.color }} />
                       <span>{option.label}</span>
-                      <span className={styles.optionCode}>{hairColour === option.id ? "Selected" : ""}</span>
                     </label>
                   ))}
                 </div>
@@ -336,7 +360,6 @@ export default function PersonalizationWizard({ book }) {
               <span className={styles.coverFooter}>A story made especially for you</span>
             </div>
             <div className={styles.coverDetails}>
-              <span className={styles.selectedMark} aria-hidden="true">✓</span>
               <div>
                 <strong>{book.cover.label}</strong>
                 <p>The story title is personalized with {name}’s name.</p>
@@ -359,20 +382,44 @@ export default function PersonalizationWizard({ book }) {
           </div>
 
           <div className={styles.pagePreview}>
-            <div className={styles.pageArtwork}>
-              <Image
-                src={getPageArtworkPath(book, selection, currentPage)}
-                alt={`Illustration for page ${pageIndex + 1} of ${book.title}`}
-                fill
-                sizes="(max-width: 48em) 100vw, 52rem"
-                priority
-              />
-            </div>
+            {isLockedPreview ? (
+              <div className={styles.lockedPreview}>
+                <Image
+                  src={getPageArtworkPath(book, selection, book.storyPages[previewPageCount])}
+                  alt=""
+                  aria-hidden="true"
+                  fill
+                  sizes="(max-width: 48em) 100vw, 52rem"
+                  className={styles.lockedArtwork}
+                />
+                <div className={styles.lockedMessage}>
+                  <h3>The rest of the story is waiting</h3>
+                  <p>
+                    Buy the ebook to get the full personalized PDF with all {book.storyPages.length}{" "}
+                    pages.
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <div className={styles.pageArtwork}>
+                <Image
+                  src={getPageArtworkPath(book, selection, currentPage)}
+                  alt={`Illustration for page ${pageIndex + 1} of ${book.title}`}
+                  fill
+                  sizes="(max-width: 48em) 100vw, 52rem"
+                  priority
+                />
+                <div className={styles.pageText} aria-live="polite">
+                  <p>{currentPageText}</p>
+                </div>
+              </div>
+            )}
             <div className={styles.pageCopy} aria-live="polite">
               <span>
-                Page {pageIndex + 1} of {book.storyPages.length}
+                {isLockedPreview
+                  ? `${previewPageCount} preview pages shown`
+                  : `Page ${pageIndex + 1} of ${previewPageCount}`}
               </span>
-              <p>{currentPageText}</p>
             </div>
             <div className={styles.pageControls}>
               <button
@@ -382,8 +429,8 @@ export default function PersonalizationWizard({ book }) {
               >
                 Previous page
               </button>
-              <div className={styles.pageDots} aria-label="Choose a story page">
-                {book.storyPages.map((page, index) => (
+              <div className={styles.pageDots} aria-label="Choose a preview page">
+                {book.storyPages.slice(0, previewPageCount).map((page, index) => (
                   <button
                     key={page.id}
                     type="button"
@@ -396,12 +443,10 @@ export default function PersonalizationWizard({ book }) {
               </div>
               <button
                 type="button"
-                onClick={() =>
-                  setPageIndex((index) => Math.min(index + 1, book.storyPages.length - 1))
-                }
-                disabled={pageIndex === book.storyPages.length - 1}
+                onClick={() => setPageIndex((index) => Math.min(index + 1, previewPageCount))}
+                disabled={isLockedPreview || previewPageCount === book.storyPages.length}
               >
-                Next page
+                {isLockedPreview ? "Preview complete" : "Next page"}
               </button>
             </div>
           </div>
@@ -417,7 +462,6 @@ export default function PersonalizationWizard({ book }) {
             <h2 id="review-title">A little look at your book</h2>
             <p>Review the choices before you finish this preview.</p>
           </div>
-          <span className={`${styles.status} ${styles.valid}`}>Ready to preview</span>
         </div>
 
         <div className={styles.reviewGrid}>
@@ -444,16 +488,6 @@ export default function PersonalizationWizard({ book }) {
               <dt>Cover</dt>
               <dd>{book.cover.label}</dd>
             </div>
-            <div>
-              <dt>Dedication</dt>
-              <dd>{dedication.trim() || "No dedication added"}</dd>
-            </div>
-            {sender.trim() ? (
-              <div>
-                <dt>From</dt>
-                <dd>{sender.trim()}</dd>
-              </div>
-            ) : null}
             <div className={styles.reviewPrice}>
               <dt>Book price</dt>
               <dd>{formatPrice(book.priceFrom)}</dd>
@@ -464,6 +498,24 @@ export default function PersonalizationWizard({ book }) {
         <p className={styles.reviewNote}>
           This is a personalization preview only. No order has been placed.
         </p>
+        <div className={styles.downloadActions}>
+          <button
+            type="button"
+            className={styles.primaryButton}
+            onClick={downloadPdf}
+            disabled={isGeneratingPdf}
+          >
+            {isGeneratingPdf ? "Preparing your PDF…" : "Download personalized PDF"}
+          </button>
+          <p className={styles.helpText}>
+            Includes your personalized cover and all illustrated story pages.
+          </p>
+          {pdfError ? (
+            <p className={styles.errorText} role="alert">
+              {pdfError}
+            </p>
+          ) : null}
+        </div>
       </section>
     );
   }
@@ -493,12 +545,10 @@ export default function PersonalizationWizard({ book }) {
           {STEPS.map((item, index) => (
             <li
               key={item.id}
-              className={`${styles.step} ${step === index ? styles.stepCurrent : ""} ${
-                step > index ? styles.stepComplete : ""
-              }`}
+              className={`${styles.step} ${step === index ? styles.stepCurrent : ""}`}
               aria-current={step === index ? "step" : undefined}
             >
-              <span className={styles.stepNumber}>{step > index ? "✓" : index + 1}</span>
+              <span className={styles.stepNumber}>{index + 1}</span>
               <span className={styles.stepLabel}>{item.label}</span>
             </li>
           ))}
@@ -534,20 +584,13 @@ export default function PersonalizationWizard({ book }) {
 
           <aside className={styles.summary} aria-label="Personalization summary">
             <p className={styles.summaryEyebrow}>Your book so far</p>
-            <div className={styles.summaryCover} style={{ backgroundColor: book.cover.color }}>
-              <strong>{title}</strong>
+            <div className={styles.summaryCover}>
               <div className={styles.summaryCharacter}>
                 <Image src={portraitPath} alt="" fill sizes="(max-width: 48em) 70vw, 14rem" />
               </div>
             </div>
-            <h2>{book.title}</h2>
+            <h2>{title}</h2>
             <p>{formatPrice(book.priceFrom)} · {book.storyPages.length} illustrated pages</p>
-            <ul className={styles.summaryList}>
-              <li>Name: <strong>{name || "Not entered yet"}</strong></li>
-              <li>Skin: <strong>{character.skinTones.find((option) => option.id === skinTone)?.label}</strong></li>
-              <li>Hair: <strong>{character.hairColours.find((option) => option.id === hairColour)?.label}</strong></li>
-              <li>Style: <strong>{character.hairStyles.find((option) => option.id === hairStyle)?.label}</strong></li>
-            </ul>
           </aside>
         </div>
       </div>
