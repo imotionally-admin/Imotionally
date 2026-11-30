@@ -511,6 +511,7 @@
   width: 100%;
   aspect-ratio: 2 / 1;
   background: var(--color-a101);
+  container-type: inline-size;
 }
 
 .pageArtwork img {
@@ -555,19 +556,16 @@
 
 .pageText {
   position: absolute;
-  inset: 8%;
-  display: grid;
-  place-items: center;
-  overflow: auto;
-  text-align: center;
+  inset: 0;
+  pointer-events: none;
 }
 
 .pageText p {
-  max-width: 100%;
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-sm);
-  background: rgb(255 255 255 / 82%);
-  color: var(--color-text-strong);
+  position: absolute;
+  overflow: hidden;
+  margin: 0;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
 }
 
 .pageCopy {

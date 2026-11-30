@@ -1,3 +1,5 @@
+import textPlacement from "../../../public/book/textplacement.json";
+
 export function validateRecipientName(value, nameField) {
   const name = value.trim();
 
@@ -23,6 +25,46 @@ export function renderNameTokens(template, characters) {
 
   return template.replace(/\{\{(c\d+)\.name\}\}/g, (token, characterId) => {
     return namesById[characterId] ?? token;
+  });
+}
+
+export function getPageTextLayout(page) {
+  const pageLayout = textPlacement.pages.find(
+    (placement) => placement.id === `page-${page.artwork}`,
+  );
+  const placements = pageLayout?.text?.length
+    ? pageLayout.text
+    : [{ id: `${page.id}-text`, boxPct: textPlacement.defaults.boxPct }];
+
+  return {
+    canvas: textPlacement.canvas,
+    defaults: {
+      ...textPlacement.defaults,
+      align:
+        textPlacement.defaults.align === "centre"
+          ? "center"
+          : textPlacement.defaults.align,
+    },
+    placements,
+    script: pageLayout?.script,
+  };
+}
+
+export function getTextFontScale(text, box, defaults, canvas) {
+  const requestedSize = (defaults.sizePt * canvas.widthPx) / 720;
+  const textLength = Math.max([...text].length, 1);
+  const fittedSize = Math.sqrt((box.w * box.h) / (textLength * 0.72)) * 0.85;
+
+  return Math.min(1, fittedSize / requestedSize);
+}
+
+export function splitTextIntoBlocks(text, blockCount) {
+  const sentences = text.split(/(?<=[.!?])\s+/).filter(Boolean);
+
+  return Array.from({ length: blockCount }, (_, index) => {
+    const start = Math.floor((index * sentences.length) / blockCount);
+    const end = Math.floor(((index + 1) * sentences.length) / blockCount);
+    return sentences.slice(start, end).join(" ");
   });
 }
 

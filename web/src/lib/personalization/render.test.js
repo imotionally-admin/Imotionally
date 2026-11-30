@@ -3,8 +3,11 @@ import SARA_BOOK from "../../content/books/sara-and-the-little-fairy/book";
 import {
   getCharacterPortraitPath,
   getPageArtworkPath,
+  getPageTextLayout,
+  getTextFontScale,
   getVariantKey,
   renderNameTokens,
+  splitTextIntoBlocks,
   validateRecipientName,
 } from "./render";
 
@@ -42,5 +45,69 @@ describe("book artwork selection", () => {
     expect(getCharacterPortraitPath(SARA_BOOK, selection)).toBe(
       "/book/H1_S2_HC2/H1_S2_HC2/H1_S2_HC2.jpg",
     );
+  });
+});
+
+describe("story text placement", () => {
+  it("supports British spelling for centered text alignment", () => {
+    expect(getPageTextLayout(SARA_BOOK.storyPages[0]).defaults.align).toBe("center");
+  });
+
+  it("only reduces the configured font size when text would overflow its box", () => {
+    const layout = getPageTextLayout(SARA_BOOK.storyPages[0]);
+    const smallTextBox = { w: 6000, h: 4000 };
+    const tightTextBox = { w: 500, h: 100 };
+
+    expect(
+      getTextFontScale("Short line.", smallTextBox, layout.defaults, layout.canvas),
+    ).toBe(1);
+    expect(
+      getTextFontScale("A much longer line of copy that needs to wrap several times.", tightTextBox, layout.defaults, layout.canvas),
+    ).toBeLessThan(1);
+  });
+
+  it("uses the page script and replaces its recipient name token", () => {
+    const pageLayout = getPageTextLayout(SARA_BOOK.storyPages[0]);
+    const personalizedScript = renderNameTokens(pageLayout.script, [
+      { id: "c1", name: "Amara" },
+    ]);
+
+    expect(personalizedScript).toContain("Amara loved fairy stories.");
+    expect(personalizedScript).not.toContain("{{c1.name}}");
+  });
+
+  it("splits page-three script at the sentence boundary between text boxes", () => {
+    const pageLayout = getPageTextLayout(SARA_BOOK.storyPages[2]);
+    const blocks = splitTextIntoBlocks(pageLayout.script, pageLayout.placements.length);
+
+    expect(blocks[0]).toMatch(/But she looked sad\.$/);
+    expect(blocks[1]).toMatch(/^“My magic is gone,” she whispered\./);
+    expect(blocks[1]).not.toContain("whispered.Sara");
+  });
+
+  it("uses configured boxes and splits page copy across multiple placements", () => {
+    const pageLayout = getPageTextLayout(SARA_BOOK.storyPages[2]);
+
+    expect(pageLayout.placements.map(({ id }) => id)).toEqual([
+      "p3-para-1",
+      "p3-para-2",
+    ]);
+    expect(
+      splitTextIntoBlocks(
+        "One morning, Sara found something tiny shining in the grass. It was a little fairy!",
+        pageLayout.placements.length,
+      ),
+    ).toEqual([
+      "One morning, Sara found something tiny shining in the grass.",
+      "It was a little fairy!",
+    ]);
+  });
+
+  it("uses the default box for pages without explicit placement data", () => {
+    const pageLayout = getPageTextLayout(SARA_BOOK.storyPages[3]);
+
+    expect(pageLayout.placements).toEqual([
+      { id: "p04-text", boxPct: { x: 10, y: 72, w: 80, h: 20 } },
+    ]);
   });
 });

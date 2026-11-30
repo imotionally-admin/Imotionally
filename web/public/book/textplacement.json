@@ -1,0 +1,34 @@
+{
+  "canvas": { "widthPx": 10000, "heightPx": 5000 },
+  "defaults": {
+    "fontFamily": "Book Antiqua",
+    "sizePt": 20,
+    "color": "#000000",
+    "align": "centre",
+    "boxPct": { "x": 10, "y": 72, "w": 80, "h": 20 }
+  },
+  "pages": [
+    {
+      "id": "page-1",
+      "text": [
+        { "id": "p1-text", "boxPx": { "x": 2116.97, "y": 3134.9, "w": 2412.43, "h": 908.45 } }
+      ],
+      "script": "{{c1.name}} loved fairy stories. Every night, she looked out of her window and wished, “Maybe a fairy will visit me someday.”"
+    },
+    {
+      "id": "page-2",
+      "text": [
+        { "id": "p2-text", "boxPx": { "x": 6241.65, "y": 1223.25, "w": 2358.11, "h": 279.78 } }
+      ],
+      "script": "One morning, {{c1.name}} found something tiny shining in the grass."
+    },
+    {
+      "id": "page-3",
+      "text": [
+        { "id": "p3-para-1", "boxPx": { "x": 2058.77, "y": 1097.29, "w": 3107.85, "h": 826.13 } },
+        { "id": "p3-para-2", "boxPx": { "x": 7056.08, "y": 1074.51, "w": 2284.01, "h": 755.68 } }
+      ],
+      "script": "It was a little fairy! The fairy had tiny wings and a sparkly pink dress. But she looked sad. “My magic is gone,” she whispered. Sara gently asked, “Can I help you?” The fairy nodded. “Yes! I need to find my lost sparkle.”"
+    }
+  ]
+}

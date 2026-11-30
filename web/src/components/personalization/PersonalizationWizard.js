@@ -7,7 +7,10 @@ import { formatPrice } from "@/utils/formatPrice";
 import {
   getCharacterPortraitPath,
   getPageArtworkPath,
+  getPageTextLayout,
+  getTextFontScale,
   renderNameTokens,
+  splitTextIntoBlocks,
   validateRecipientName,
 } from "@/lib/personalization/render";
 import styles from "./PersonalizationWizard.module.css";
@@ -31,6 +34,7 @@ const PREVIEW_PAGE_COUNT = 4;
 
 export default function PersonalizationWizard({ book }) {
   const character = book.characters[0];
+  const previewPageCount = Math.min(PREVIEW_PAGE_COUNT, book.storyPages.length);
   const [step, setStep] = useState(0);
   const [name, setName] = useState("");
   const [skinTone, setSkinTone] = useState(character.skinTones[0].id);
@@ -40,12 +44,12 @@ export default function PersonalizationWizard({ book }) {
   const [dedication, setDedication] = useState("");
   const [sender, setSender] = useState("");
   const [pageIndex, setPageIndex] = useState(0);
+  const [artworkDimensions, setArtworkDimensions] = useState(null);
   const [showNameError, setShowNameError] = useState(false);
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
   const [pdfError, setPdfError] = useState("");
 
   const selection = { skinTone, hairColour, hairStyle };
-  const previewPageCount = Math.min(PREVIEW_PAGE_COUNT, book.storyPages.length);
   const isLockedPreview =
     pageIndex >= previewPageCount && previewPageCount < book.storyPages.length;
   const nameError = showNameError ? validateRecipientName(name, character.nameField) : "";
@@ -55,7 +59,11 @@ export default function PersonalizationWizard({ book }) {
   ]);
   const portraitPath = getCharacterPortraitPath(book, selection);
   const currentPage = book.storyPages[Math.min(pageIndex, book.storyPages.length - 1)];
-  const currentPageText = renderNameTokens(currentPage.text, [{ id: character.id, name }]);
+  const textLayout = getPageTextLayout(currentPage);
+  const currentPageText = renderNameTokens(textLayout.script ?? currentPage.text, [
+    { id: character.id, name },
+  ]);
+  const textBlocks = splitTextIntoBlocks(currentPageText, textLayout.placements.length);
 
   function continueFlow() {
     if (step === 0 && !nameIsValid) {
@@ -401,16 +409,69 @@ export default function PersonalizationWizard({ book }) {
                 </div>
               </div>
             ) : (
-              <div className={styles.pageArtwork}>
+              <div
+                className={styles.pageArtwork}
+                style={{
+                  aspectRatio: artworkDimensions
+                    ? `${artworkDimensions.width} / ${artworkDimensions.height}`
+                    : `${textLayout.canvas.widthPx} / ${textLayout.canvas.heightPx}`,
+                }}
+              >
                 <Image
                   src={getPageArtworkPath(book, selection, currentPage)}
                   alt={`Illustration for page ${pageIndex + 1} of ${book.title}`}
                   fill
                   sizes="(max-width: 48em) 100vw, 52rem"
                   priority
+                  onLoad={(event) => {
+                    setArtworkDimensions({
+                      width: event.currentTarget.naturalWidth,
+                      height: event.currentTarget.naturalHeight,
+                    });
+                  }}
                 />
                 <div className={styles.pageText} aria-live="polite">
-                  <p>{currentPageText}</p>
+                  {artworkDimensions &&
+                    textLayout.placements.map((placement, index) => {
+                      const box = placement.boxPx
+                        ? {
+                            x: (placement.boxPx.x / textLayout.canvas.widthPx) * 100,
+                            y: (placement.boxPx.y / textLayout.canvas.heightPx) * 100,
+                            w: (placement.boxPx.w / textLayout.canvas.widthPx) * 100,
+                            h: (placement.boxPx.h / textLayout.canvas.heightPx) * 100,
+                          }
+                        : placement.boxPct;
+                      const sourceBox = placement.boxPx ?? {
+                        w: (box.w / 100) * textLayout.canvas.widthPx,
+                        h: (box.h / 100) * textLayout.canvas.heightPx,
+                      };
+
+                      return (
+                        <p
+                          key={placement.id}
+                          style={{
+                            left: `${box.x}%`,
+                            top: `${box.y}%`,
+                            width: `${box.w}%`,
+                            height: `${box.h}%`,
+                            color: textLayout.defaults.color,
+                            fontFamily: `"${textLayout.defaults.fontFamily}", serif`,
+                            fontSize: `${
+                              ((textLayout.defaults.sizePt * 100) / 720) *
+                              getTextFontScale(
+                                textBlocks[index],
+                                sourceBox,
+                                textLayout.defaults,
+                                textLayout.canvas,
+                              )
+                            }cqw`,
+                            textAlign: textLayout.defaults.align,
+                          }}
+                        >
+                          {textBlocks[index]}
+                        </p>
+                      );
+                    })}
                 </div>
               </div>
             )}
@@ -553,7 +614,6 @@ export default function PersonalizationWizard({ book }) {
             </li>
           ))}
         </ol>
-
         <div className={styles.content}>
           <div className={styles.mainColumn}>
             {renderStepContent()}

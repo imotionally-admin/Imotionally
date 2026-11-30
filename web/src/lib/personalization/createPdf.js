@@ -2,7 +2,9 @@ import { jsPDF } from "jspdf";
 import {
   getCharacterPortraitPath,
   getPageArtworkPath,
+  getPageTextLayout,
   renderNameTokens,
+  splitTextIntoBlocks,
 } from "./render";
 
 const PDF_WIDTH = 720;
@@ -87,6 +89,53 @@ function drawTextPanel(context, text, width, height) {
       top + fontSize * 0.8 + lineHeight * (index + 0.5),
       maxTextWidth,
     );
+  });
+}
+
+function drawPageText(context, placements, textBlocks, defaults, sourceCanvas) {
+  const scaleX = context.canvas.width / sourceCanvas.widthPx;
+  const scaleY = context.canvas.height / sourceCanvas.heightPx;
+  context.fillStyle = defaults.color;
+  context.textAlign = defaults.align;
+  context.textBaseline = "top";
+
+  placements.forEach((placement, index) => {
+    const box = placement.boxPx
+      ? {
+          x: placement.boxPx.x * scaleX,
+          y: placement.boxPx.y * scaleY,
+          w: placement.boxPx.w * scaleX,
+          h: placement.boxPx.h * scaleY,
+        }
+      : {
+          x: (placement.boxPct.x / 100) * context.canvas.width,
+          y: (placement.boxPct.y / 100) * context.canvas.height,
+          w: (placement.boxPct.w / 100) * context.canvas.width,
+          h: (placement.boxPct.h / 100) * context.canvas.height,
+        };
+    let fontSize = (defaults.sizePt * context.canvas.width) / PDF_WIDTH;
+    let lines;
+
+    do {
+      context.font = `${fontSize}px "${defaults.fontFamily}", serif`;
+      lines = wrapText(context, textBlocks[index], box.w);
+      if (lines.length * fontSize * 1.2 <= box.h || fontSize <= 1) {
+        break;
+      }
+      fontSize = Math.max(1, fontSize * 0.9);
+    } while (true);
+
+    const x =
+      defaults.align === "center"
+        ? box.x + box.w / 2
+        : defaults.align === "right"
+          ? box.x + box.w
+          : box.x;
+
+    lines.forEach((line, lineIndex) => {
+      const y = box.y + lineIndex * fontSize * 1.2;
+      context.fillText(line, x, y, box.w);
+    });
   });
 }
 
@@ -215,11 +264,16 @@ export async function downloadPersonalizedPdf({
     );
     const { canvas, context } = createCanvas(canvasWidth, canvasHeight);
     context.drawImage(image, 0, 0, canvasWidth, canvasHeight);
-    drawTextPanel(
+    const textLayout = getPageTextLayout(page);
+    const text = renderNameTokens(textLayout.script ?? page.text, [
+      { id: book.characters[0].id, name },
+    ]);
+    drawPageText(
       context,
-      renderNameTokens(page.text, [{ id: book.characters[0].id, name }]),
-      canvas.width,
-      canvas.height,
+      textLayout.placements,
+      splitTextIntoBlocks(text, textLayout.placements.length),
+      textLayout.defaults,
+      textLayout.canvas,
     );
     addCanvasPage(pdf, canvas, PDF_WIDTH, pageHeight, isFirstPage);
     isFirstPage = false;
