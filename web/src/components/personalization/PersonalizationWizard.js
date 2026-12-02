@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
+import Icon from "@/components/ui/Icon";
 import { formatPrice } from "@/utils/formatPrice";
 import {
   getCharacterPortraitPath,
@@ -16,18 +17,21 @@ import {
 import styles from "./PersonalizationWizard.module.css";
 
 const STEPS = [
-  { id: "name", label: "Name" },
-  { id: "character", label: "Character" },
-  { id: "dedication", label: "Dedication" },
-  { id: "cover", label: "Cover" },
-  { id: "preview", label: "Preview" },
-  { id: "review", label: "Review" },
+  { id: "character", label: "Build your character" },
+  { id: "cover", label: "Choose your cover" },
+  { id: "dedication", label: "Add your message" },
+  { id: "review", label: "Preview & order" },
 ];
 
-const APPEARANCE_STEPS = [
-  { id: "skinTone", label: "Skin tone" },
-  { id: "hairColour", label: "Hair colour" },
-  { id: "hairStyle", label: "Hair style" },
+const COVER_COLORS = [
+  { id: "pink", label: "Pink", color: "#E78AB2" },
+  { id: "yellow", label: "Yellow", color: "#F2D16B" },
+];
+
+const BOOK_FORMATS = [
+  { id: "soft-cover", label: "Soft cover", price: 120000 },
+  { id: "hard-cover", label: "Hard cover", price: 300000 },
+  { id: "ebook", label: "eBook", price: 99900 },
 ];
 
 const PREVIEW_PAGE_COUNT = 4;
@@ -36,56 +40,148 @@ export default function PersonalizationWizard({ book }) {
   const character = book.characters[0];
   const previewPageCount = Math.min(PREVIEW_PAGE_COUNT, book.storyPages.length);
   const [step, setStep] = useState(0);
-  const [name, setName] = useState("");
-  const [skinTone, setSkinTone] = useState(character.skinTones[0].id);
-  const [hairColour, setHairColour] = useState(character.hairColours[0].id);
-  const [hairStyle, setHairStyle] = useState(character.hairStyles[0].id);
-  const [appearanceStep, setAppearanceStep] = useState(0);
+  const [coverColorId, setCoverColorId] = useState(
+    () => COVER_COLORS.find((option) => option.color === book.cover.color)?.id ?? COVER_COLORS[0].id,
+  );
+  const [bookFormatId, setBookFormatId] = useState(BOOK_FORMATS[0].id);
+  const [coverCharacterId, setCoverCharacterId] = useState(character.id);
+  const [characterDetails, setCharacterDetails] = useState(() =>
+    Object.fromEntries(
+      book.characters.map((item) => [
+        item.id,
+        {
+          name: "",
+          skinTone: item.skinTones[0].id,
+          hairColour: item.hairColours[0].id,
+          hairStyle: item.hairStyles[0].id,
+          gender: "",
+        },
+      ]),
+    ),
+  );
+  const [visibleCharacterCount, setVisibleCharacterCount] = useState(1);
+  const [openCharacterIndex, setOpenCharacterIndex] = useState(0);
   const [dedication, setDedication] = useState("");
   const [sender, setSender] = useState("");
-  const [pageIndex, setPageIndex] = useState(0);
-  const [artworkDimensions, setArtworkDimensions] = useState(null);
+  const [quantityMode, setQuantityMode] = useState("single");
+  const [quantity, setQuantity] = useState(1);
+  const [artworkDimensionsByPage, setArtworkDimensionsByPage] = useState({});
   const [showNameError, setShowNameError] = useState(false);
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
   const [pdfError, setPdfError] = useState("");
 
-  const selection = { skinTone, hairColour, hairStyle };
-  const isLockedPreview =
-    pageIndex >= previewPageCount && previewPageCount < book.storyPages.length;
-  const nameError = showNameError ? validateRecipientName(name, character.nameField) : "";
-  const nameIsValid = !validateRecipientName(name, character.nameField);
+  const primaryCharacterDetails = characterDetails[character.id];
+  const selectedCoverColor =
+    COVER_COLORS.find((option) => option.id === coverColorId) ?? COVER_COLORS[0];
+  const selectedBookFormat =
+    BOOK_FORMATS.find((option) => option.id === bookFormatId) ?? BOOK_FORMATS[0];
+  const coverCharacter =
+    book.characters.find((item) => item.id === coverCharacterId) ?? character;
+  const coverCharacterDetails = characterDetails[coverCharacter.id];
+  const coverCharacterName = coverCharacterDetails.name.trim() || "Your name";
+  const coverSelection = {
+    skinTone: coverCharacterDetails.skinTone,
+    hairColour: coverCharacterDetails.hairColour,
+    hairStyle: coverCharacterDetails.hairStyle,
+  };
+  const coverPreviewBook =
+    coverCharacter.id === character.id
+      ? book
+      : {
+          ...book,
+          characters: [
+            coverCharacter,
+            ...book.characters.filter((item) => item.id !== coverCharacter.id),
+          ],
+        };
+  const coverPortraitPath = getCharacterPortraitPath(coverPreviewBook, coverSelection);
+  const availableCoverCharacters = book.characters.slice(0, visibleCharacterCount);
+  const coverTitleTemplate = book.titleTemplate.replace(
+    /\{\{c\d+\.name\}\}/,
+    `{{${coverCharacter.id}.name}}`,
+  );
+  const coverTitle = renderNameTokens(
+    coverTitleTemplate,
+    availableCoverCharacters.map((item) => ({
+      id: item.id,
+      name: characterDetails[item.id].name.trim() || "Your name",
+    })),
+  );
+  const name = primaryCharacterDetails.name;
+  const selection = {
+    skinTone: primaryCharacterDetails.skinTone,
+    hairColour: primaryCharacterDetails.hairColour,
+    hairStyle: primaryCharacterDetails.hairStyle,
+  };
   const title = renderNameTokens(book.titleTemplate, [
     { id: character.id, name: name.trim() || "Your name" },
   ]);
+  const nameIsValid = !validateRecipientName(name, character.nameField);
+  const previewCharacterNames = availableCoverCharacters.map((item) => ({
+    id: item.id,
+    name: characterDetails[item.id].name,
+  }));
+  const previewPages = book.storyPages.slice(0, previewPageCount).map((page) => {
+    const textLayout = getPageTextLayout(page);
+    const pageText = renderNameTokens(textLayout.script ?? page.text, previewCharacterNames);
+
+    return {
+      page,
+      textLayout,
+      textBlocks: splitTextIntoBlocks(pageText, textLayout.placements.length),
+    };
+  });
+  const minimumQuantity = quantityMode === "bulk" ? 10 : 1;
+  const orderSubtotal = selectedBookFormat.price * quantity;
+  const orderDiscount =
+    quantityMode === "bulk" ? Math.round(orderSubtotal * 0.1) : 0;
+  const orderTotal = orderSubtotal - orderDiscount;
   const portraitPath = getCharacterPortraitPath(book, selection);
-  const currentPage = book.storyPages[Math.min(pageIndex, book.storyPages.length - 1)];
-  const textLayout = getPageTextLayout(currentPage);
-  const currentPageText = renderNameTokens(textLayout.script ?? currentPage.text, [
-    { id: character.id, name },
-  ]);
-  const textBlocks = splitTextIntoBlocks(currentPageText, textLayout.placements.length);
+
+  function updateCharacterDetail(characterId, field, value) {
+    setCharacterDetails((current) => ({
+      ...current,
+      [characterId]: {
+        ...current[characterId],
+        [field]: value,
+      },
+    }));
+  }
 
   function continueFlow() {
-    if (step === 0 && !nameIsValid) {
-      setShowNameError(true);
-      return;
-    }
+    if (step === 0) {
+      const invalidCharacterIndex = book.characters
+        .slice(0, visibleCharacterCount)
+        .findIndex((item) =>
+          validateRecipientName(characterDetails[item.id].name, item.nameField),
+        );
 
-    if (step === 1 && appearanceStep < APPEARANCE_STEPS.length - 1) {
-      setAppearanceStep((current) => current + 1);
-      return;
+      if (invalidCharacterIndex !== -1) {
+        setShowNameError(true);
+        setOpenCharacterIndex(invalidCharacterIndex);
+        return;
+      }
     }
 
     setStep((current) => Math.min(current + 1, STEPS.length - 1));
   }
 
   function goBack() {
-    if (step === 1 && appearanceStep > 0) {
-      setAppearanceStep((current) => current - 1);
-      return;
-    }
-
     setStep((current) => Math.max(current - 1, 0));
+  }
+
+  function selectQuantityMode(mode) {
+    setQuantityMode(mode);
+    setQuantity(mode === "bulk" ? 10 : 1);
+  }
+
+  function adjustQuantity(direction) {
+    const increment = quantityMode === "bulk" ? 10 : 1;
+
+    setQuantity((current) => {
+      const next = current + direction * increment;
+      return Number.isSafeInteger(next) ? Math.max(minimumQuantity, next) : current;
+    });
   }
 
   async function downloadPdf() {
@@ -98,7 +194,7 @@ export default function PersonalizationWizard({ book }) {
         book,
         selection,
         name: name.trim(),
-        title,
+        title: coverTitle,
         dedication: dedication.trim(),
         sender: sender.trim(),
       });
@@ -111,209 +207,642 @@ export default function PersonalizationWizard({ book }) {
     }
   }
 
-  function renderStepContent() {
-    if (step === 0) {
-      return (
-        <section className={styles.panel} aria-labelledby="name-title">
-          <div className={styles.panelHeading}>
+  function renderOrderStepContent() {
+    return (
+      <section className={styles.orderPanel} aria-labelledby="order-title">
+        <h2 className={styles.visuallyHidden} id="order-title">
+          Preview and order
+        </h2>
+        <div className={styles.orderToolbar}>
+          <div className={styles.orderPriceSummary} aria-live="polite">
             <div>
-              <p className={styles.eyebrow}>Step 1 of {STEPS.length}</p>
-              <h2 id="name-title">Who is this story for?</h2>
-              <p>We’ll weave their name into the story and cover.</p>
+              <span>Subtotal</span>
+              <strong>{formatPrice(orderSubtotal)}</strong>
+            </div>
+            {orderDiscount > 0 ? (
+              <div>
+                <span>Bulk discount (10%)</span>
+                <strong>−{formatPrice(orderDiscount)}</strong>
+              </div>
+            ) : null}
+            <div className={styles.orderTotal}>
+              <span>Total</span>
+              <strong>{formatPrice(orderTotal)}</strong>
             </div>
           </div>
-
-          <label className={styles.fieldLabel} htmlFor="recipient-name">
-            Recipient’s name
-          </label>
-          <div className={styles.inputRow}>
-            <input
-              id="recipient-name"
-              className={`${styles.textInput} ${nameError ? styles.inputError : ""}`}
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              onBlur={() => setShowNameError(true)}
-              maxLength={character.nameField.maxLength}
-              autoComplete="given-name"
-              aria-invalid={Boolean(nameError)}
-              aria-describedby={nameError ? "name-error name-help" : "name-help"}
-              placeholder="For example, Sara"
-            />
-            <span className={styles.characterCount}>
-              {name.length} / {character.nameField.maxLength}
-            </span>
-          </div>
-          {nameError ? (
-            <p className={styles.errorText} id="name-error" role="alert">
-              {nameError}
+          <div className={styles.orderToolbarActions}>
+            <button
+              type="button"
+              className={styles.secondaryButton}
+              onClick={downloadPdf}
+              disabled={isGeneratingPdf}
+            >
+              {isGeneratingPdf ? "Preparing PDF…" : "Download PDF"}
+            </button>
+            <button
+              type="button"
+              className={styles.primaryButton}
+              disabled
+              aria-describedby="cart-unavailable"
+            >
+              Add to cart
+            </button>
+            <p className={styles.cartUnavailable} id="cart-unavailable">
+              Cart checkout is not connected yet.
             </p>
-          ) : null}
-          <p className={styles.helpText} id="name-help">
-            Use 2–{character.nameField.maxLength} letters only.
+          </div>
+        </div>
+        {pdfError ? (
+          <p className={styles.errorText} role="alert">
+            {pdfError}
           </p>
+        ) : null}
 
-          {nameIsValid ? (
-            <div className={styles.namePreview} aria-live="polite">
-              <span>Shown in your story</span>
-              <strong>{title}</strong>
-            </div>
-          ) : null}
-        </section>
-      );
-    }
+        <div className={styles.orderColumns}>
+          <div className={styles.orderDetailsColumn}>
+            <section className={styles.orderSection} aria-labelledby="order-character-title">
+              <div className={styles.orderSectionHeading}>
+                <h3 id="order-character-title">Character details</h3>
+                <button
+                  type="button"
+                  className={styles.editButton}
+                  aria-label="Edit character details"
+                  onClick={() => setStep(0)}
+                >
+                  <Icon name="pencil" size="sm" />
+                  <span>Edit</span>
+                </button>
+              </div>
+              <ul className={styles.orderCharacterList}>
+                {book.characters.slice(0, visibleCharacterCount).map((item, index) => {
+                  const details = characterDetails[item.id];
+                  const skinTone = item.skinTones.find(
+                    (option) => option.id === details.skinTone,
+                  )?.label;
+                  const hairColour = item.hairColours.find(
+                    (option) => option.id === details.hairColour,
+                  )?.label;
+                  const hairStyle = item.hairStyles.find(
+                    (option) => option.id === details.hairStyle,
+                  )?.label;
 
-    if (step === 1) {
-      return (
-        <section className={styles.panel} aria-labelledby="character-title">
-          <div className={styles.panelHeading}>
-            <div>
-              <p className={styles.eyebrow}>Step 2 of {STEPS.length}</p>
-              <h2 id="character-title">Choose {name}’s character</h2>
-              <p>Pick the skin and hair colours that feel right.</p>
-            </div>
+                  return (
+                    <li key={item.id}>
+                      <strong>
+                        Character {index + 1}: {details.name}
+                      </strong>
+                      <p>
+                        {skinTone} skin · {hairColour} hair · {hairStyle} style
+                      </p>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+
+            <section className={styles.orderSection} aria-labelledby="order-cover-title">
+              <div className={styles.orderSectionHeading}>
+                <h3 id="order-cover-title">Cover details</h3>
+                <button
+                  type="button"
+                  className={styles.editButton}
+                  aria-label="Edit cover details"
+                  onClick={() => setStep(1)}
+                >
+                  <Icon name="pencil" size="sm" />
+                  <span>Edit</span>
+                </button>
+              </div>
+              <p>
+                Name on cover: <strong>{coverCharacterName}</strong>
+              </p>
+              <p>
+                Colour:{" "}
+                <strong>
+                  <span
+                    className={styles.orderColorSwatch}
+                    style={{ backgroundColor: selectedCoverColor.color }}
+                    aria-hidden="true"
+                  />
+                  {selectedCoverColor.label}
+                </strong>
+              </p>
+              <p>
+                Format: <strong>{selectedBookFormat.label}</strong>
+              </p>
+            </section>
+
+            <section className={styles.orderSection} aria-labelledby="order-message-title">
+              <div className={styles.orderSectionHeading}>
+                <h3 id="order-message-title">Message</h3>
+                <button
+                  type="button"
+                  className={styles.editButton}
+                  aria-label="Edit message"
+                  onClick={() => setStep(2)}
+                >
+                  <Icon name="pencil" size="sm" />
+                  <span>Edit</span>
+                </button>
+              </div>
+              <p className={styles.orderMessageText}>
+                {dedication.trim() || "No message added."}
+              </p>
+              {sender.trim() ? <p>From: {sender.trim()}</p> : null}
+            </section>
+
+            <section className={styles.quantitySection} aria-labelledby="quantity-title">
+              <h3 id="quantity-title">Quantity</h3>
+              <fieldset className={styles.quantityOptions}>
+                <legend className={styles.visuallyHidden}>Choose a quantity option</legend>
+                {[
+                  {
+                    mode: "single",
+                    baseQuantity: 1,
+                    label: "1 copy",
+                    description: "Change quantity by 1",
+                    step: 1,
+                  },
+                  {
+                    mode: "bulk",
+                    baseQuantity: 10,
+                    label: "10 copies",
+                    description: "10% off · change by 10",
+                    step: 10,
+                  },
+                ].map((option) => {
+                  const isSelected = quantityMode === option.mode;
+                  const optionQuantity = isSelected ? quantity : option.baseQuantity;
+                  const optionSubtotal = selectedBookFormat.price * optionQuantity;
+                  const optionDiscount =
+                    option.mode === "bulk" ? Math.round(optionSubtotal * 0.1) : 0;
+
+                  return (
+                    <div
+                      className={`${styles.quantityOption} ${
+                        isSelected ? styles.quantityOptionSelected : ""
+                      }`}
+                      key={option.mode}
+                    >
+                      <label className={styles.quantityModeLabel}>
+                        <input
+                          type="radio"
+                          name="quantity-mode"
+                          value={option.mode}
+                          checked={isSelected}
+                          onChange={() => selectQuantityMode(option.mode)}
+                        />
+                        <span>
+                          <strong>{option.label}</strong>
+                          <small>{option.description}</small>
+                        </span>
+                      </label>
+                      <div
+                        className={styles.quantityStepper}
+                        role="group"
+                        aria-label={`${option.label} quantity`}
+                      >
+                        <button
+                          type="button"
+                          aria-label={`Decrease quantity by ${option.step}`}
+                          disabled={!isSelected || optionQuantity <= option.baseQuantity}
+                          onClick={() => adjustQuantity(-1)}
+                        >
+                          −
+                        </button>
+                        <output aria-live={isSelected ? "polite" : undefined}>
+                          {optionQuantity}
+                        </output>
+                        <button
+                          type="button"
+                          aria-label={`Increase quantity by ${option.step}`}
+                          disabled={!isSelected}
+                          onClick={() => adjustQuantity(1)}
+                        >
+                          +
+                        </button>
+                      </div>
+                      <strong className={styles.quantityOptionPrice}>
+                        {formatPrice(optionSubtotal - optionDiscount)}
+                      </strong>
+                    </div>
+                  );
+                })}
+              </fieldset>
+            </section>
           </div>
 
-          <ol className={styles.appearanceSteps} aria-label="Character substeps">
-            {APPEARANCE_STEPS.map((item, index) => (
-              <li
-                key={item.id}
-                className={`${styles.appearanceStep} ${
-                  appearanceStep === index ? styles.appearanceStepCurrent : ""
-                }`}
-                aria-current={appearanceStep === index ? "step" : undefined}
-              >
-                <span>{index + 1}</span>
-                {item.label}
-              </li>
-            ))}
-          </ol>
-
-          <div className={styles.appearanceContent}>
-            <div className={styles.appearanceHeading} aria-live="polite">
-              <span>
-                Character option {appearanceStep + 1} of {APPEARANCE_STEPS.length}
-              </span>
-              <h3>{APPEARANCE_STEPS[appearanceStep].label}</h3>
+          <section className={styles.orderReader} aria-labelledby="story-preview-title">
+            <div className={styles.orderReaderHeading}>
+              <div>
+                <h3 id="story-preview-title">Story preview</h3>
+                <p>Scroll to read the pages.</p>
+              </div>
             </div>
+            <div
+              className={styles.orderPages}
+              role="region"
+              aria-label="Scrollable story preview"
+              tabIndex={0}
+            >
+              {previewPages.map(({ page, textLayout, textBlocks }, pageIndex) => {
+                const dimensions = artworkDimensionsByPage[page.id];
+                const aspectRatio = dimensions
+                  ? `${dimensions.width} / ${dimensions.height}`
+                  : `${textLayout.canvas.widthPx} / ${textLayout.canvas.heightPx}`;
 
-            <div className={styles.choices}>
-              {appearanceStep === 0 ? (
-              <fieldset className={styles.choiceGroup}>
-                <legend>Skin tone</legend>
-                <div className={styles.swatches}>
-                  {character.skinTones.map((option) => (
-                    <label
-                      key={option.id}
-                      className={`${styles.swatchOption} ${
-                        skinTone === option.id ? styles.swatchSelected : ""
-                      }`}
-                    >
-                      <input
-                        type="radio"
-                        name="skin-tone"
-                        value={option.id}
-                        checked={skinTone === option.id}
-                        onChange={() => setSkinTone(option.id)}
+                return (
+                  <article className={styles.orderPage} key={page.id}>
+                    <div className={styles.pageArtwork} style={{ aspectRatio }}>
+                      <Image
+                        src={getPageArtworkPath(book, selection, page)}
+                        alt={`Illustration for page ${pageIndex + 1} of ${book.title}`}
+                        fill
+                        sizes="(max-width: 48em) 100vw, 55vw"
+                        priority={pageIndex === 0}
+                        onLoad={(event) => {
+                          setArtworkDimensionsByPage((current) => ({
+                            ...current,
+                            [page.id]: {
+                              width: event.currentTarget.naturalWidth,
+                              height: event.currentTarget.naturalHeight,
+                            },
+                          }));
+                        }}
                       />
-                      <span className={styles.colorPatch} style={{ backgroundColor: option.color }} />
-                      <span>{option.label}</span>
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-              ) : null}
+                      <div className={styles.pageText}>
+                        {dimensions &&
+                          textLayout.placements.map((placement, index) => {
+                            const box = placement.boxPx
+                              ? {
+                                  x:
+                                    (placement.boxPx.x / textLayout.canvas.widthPx) * 100,
+                                  y:
+                                    (placement.boxPx.y / textLayout.canvas.heightPx) * 100,
+                                  w:
+                                    (placement.boxPx.w / textLayout.canvas.widthPx) * 100,
+                                  h:
+                                    (placement.boxPx.h / textLayout.canvas.heightPx) * 100,
+                                }
+                              : placement.boxPct;
+                            const sourceBox = placement.boxPx ?? {
+                              w: (box.w / 100) * textLayout.canvas.widthPx,
+                              h: (box.h / 100) * textLayout.canvas.heightPx,
+                            };
 
-              {appearanceStep === 1 ? (
-              <fieldset className={styles.choiceGroup}>
-                <legend>Hair colour</legend>
-                <div className={styles.swatches}>
-                  {character.hairColours.map((option) => (
-                    <label
-                      key={option.id}
-                      className={`${styles.swatchOption} ${
-                        hairColour === option.id ? styles.swatchSelected : ""
-                      }`}
-                    >
-                      <input
-                        type="radio"
-                        name="hair-colour"
-                        value={option.id}
-                        checked={hairColour === option.id}
-                        onChange={() => setHairColour(option.id)}
-                      />
-                      <span className={styles.colorPatch} style={{ backgroundColor: option.color }} />
-                      <span>{option.label}</span>
-                    </label>
-                  ))}
+                            return (
+                              <p
+                                key={placement.id}
+                                style={{
+                                  left: `${box.x}%`,
+                                  top: `${box.y}%`,
+                                  width: `${box.w}%`,
+                                  height: `${box.h}%`,
+                                  color: textLayout.defaults.color,
+                                  fontFamily: `"${textLayout.defaults.fontFamily}", serif`,
+                                  fontSize: `${
+                                    ((textLayout.defaults.sizePt * 100) / 720) *
+                                    getTextFontScale(
+                                      textBlocks[index],
+                                      sourceBox,
+                                      textLayout.defaults,
+                                      textLayout.canvas,
+                                    )
+                                  }cqw`,
+                                  textAlign: textLayout.defaults.align,
+                                }}
+                              >
+                                {textBlocks[index]}
+                              </p>
+                            );
+                          })}
+                      </div>
+                    </div>
+                    <p className={styles.orderPageNumber}>Page {pageIndex + 1}</p>
+                  </article>
+                );
+              })}
+              {previewPageCount < book.storyPages.length ? (
+                <div className={styles.lockedPreview}>
+                  <Image
+                    src={getPageArtworkPath(book, selection, book.storyPages[previewPageCount])}
+                    alt=""
+                    aria-hidden="true"
+                    fill
+                    sizes="(max-width: 48em) 100vw, 55vw"
+                    className={styles.lockedArtwork}
+                  />
+                  <div className={styles.lockedMessage}>
+                    <h3>The rest of the story is waiting</h3>
+                    <p>
+                      The personalized PDF includes all {book.storyPages.length} illustrated pages.
+                    </p>
+                  </div>
                 </div>
-              </fieldset>
               ) : null}
+            </div>
+          </section>
+        </div>
+      </section>
+    );
+  }
 
-              {appearanceStep === 2 ? (
-              <fieldset className={styles.choiceGroup}>
+  function renderCharacterEditor(currentCharacter, index) {
+    const details = characterDetails[currentCharacter.id];
+    const nameError = showNameError
+      ? validateRecipientName(details.name, currentCharacter.nameField)
+      : "";
+    const currentTitle = renderNameTokens(
+      book.titleTemplate,
+      book.characters.slice(0, visibleCharacterCount).map((item) => ({
+        id: item.id,
+        name: characterDetails[item.id].name.trim() || "Your name",
+      })),
+    );
+    const nameInputId = `recipient-name-${currentCharacter.id}`;
+
+    return (
+      <div className={styles.characterEditor} id={`character-editor-${currentCharacter.id}`}>
+        {visibleCharacterCount > 1 ? (
+          <div className={`${styles.panelHeading} ${styles.characterPanelHeading}`}>
+            <div>
+              <h3>Character {index + 1} details</h3>
+              {!validateRecipientName(details.name, currentCharacter.nameField) ? (
+                <p className={styles.characterNamePreview} aria-live="polite">
+                  Shown in your story: <strong>{currentTitle}</strong>
+                </p>
+              ) : null}
+            </div>
+          </div>
+        ) : null}
+
+        <div className={styles.characterTopFields}>
+          <div>
+            <label className={styles.fieldLabel} htmlFor={nameInputId}>
+              Name
+            </label>
+            <div className={styles.inputRow}>
+              <input
+                id={nameInputId}
+                className={`${styles.textInput} ${nameError ? styles.inputError : ""}`}
+                value={details.name}
+                onChange={(event) =>
+                  updateCharacterDetail(currentCharacter.id, "name", event.target.value)
+                }
+                onBlur={() => setShowNameError(true)}
+                maxLength={currentCharacter.nameField.maxLength}
+                autoComplete="given-name"
+                aria-invalid={Boolean(nameError)}
+                aria-describedby={
+                  nameError
+                    ? `name-error-${currentCharacter.id} name-help-${currentCharacter.id}`
+                    : `name-help-${currentCharacter.id}`
+                }
+                placeholder="For example, Sara"
+              />
+              <span className={styles.characterCount}>
+                {details.name.length} / {currentCharacter.nameField.maxLength}
+              </span>
+            </div>
+            {nameError ? (
+              <p
+                className={styles.errorText}
+                id={`name-error-${currentCharacter.id}`}
+                role="alert"
+              >
+                {nameError}
+              </p>
+            ) : null}
+            <p className={styles.helpText} id={`name-help-${currentCharacter.id}`}>
+              Use 2–{currentCharacter.nameField.maxLength} letters only.
+            </p>
+          </div>
+          <fieldset className={styles.genderGroup}>
+            <legend className={styles.fieldLabel}>Gender</legend>
+            <div className={styles.genderOptions}>
+              {["Girl", "Boy"].map((option) => (
+                <label
+                  key={option}
+                  className={`${styles.genderOption} ${
+                    details.gender === option.toLowerCase() ? styles.genderSelected : ""
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name={`character-gender-${currentCharacter.id}`}
+                    value={option.toLowerCase()}
+                    checked={details.gender === option.toLowerCase()}
+                    onChange={() =>
+                      updateCharacterDetail(
+                        currentCharacter.id,
+                        "gender",
+                        option.toLowerCase(),
+                      )
+                    }
+                  />
+                  <span>{option}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        </div>
+
+        <div className={styles.characterBuilder}>
+          <div
+            className={styles.characterPortrait}
+            role="img"
+            aria-label={
+              details.gender
+                ? `${details.name.trim() || details.gender} character preview`
+                : "Character preview will appear after you choose a gender"
+            }
+          >
+            {details.gender ? (
+              <Image src={portraitPath} alt="" fill sizes="10rem" priority />
+            ) : (
+              <svg viewBox="0 0 64 64" aria-hidden="true">
+                <circle cx="32" cy="19" r="10" />
+                <path d="M12 56c1-13 8-20 20-20s19 7 20 20" />
+              </svg>
+            )}
+          </div>
+
+          {details.gender ? (
+            <div className={styles.characterOptions}>
+              <fieldset className={styles.characterChoiceGroup}>
                 <legend>Hair style</legend>
-                <div className={styles.styleOptions}>
-                  {character.hairStyles.map((option) => (
+                <div className={styles.characterStyleOptions}>
+                  {currentCharacter.hairStyles.map((option) => (
                     <label
                       key={option.id}
-                      className={`${styles.styleOption} ${
-                        hairStyle === option.id ? styles.styleSelected : ""
+                      className={`${styles.characterOption} ${
+                        details.hairStyle === option.id ? styles.characterOptionSelected : ""
                       }`}
                     >
                       <input
                         type="radio"
-                        name="hair-style"
+                        name={`hair-style-${currentCharacter.id}`}
                         value={option.id}
-                        checked={hairStyle === option.id}
-                        onChange={() => setHairStyle(option.id)}
+                        checked={details.hairStyle === option.id}
+                        onChange={() =>
+                          updateCharacterDetail(currentCharacter.id, "hairStyle", option.id)
+                        }
                       />
                       <span>{option.label}</span>
                     </label>
                   ))}
                 </div>
                 <p className={styles.helpText}>
-                  Hairstyle artwork is still in progress, so both choices currently preview the
-                  supplied bob illustration.
+                  Both styles currently use the supplied bob illustration.
                 </p>
               </fieldset>
+
+              <fieldset className={styles.characterChoiceGroup}>
+                <legend>Hair colour</legend>
+                <div className={styles.characterColorOptions}>
+                  {currentCharacter.hairColours.map((option) => (
+                    <label
+                      key={option.id}
+                      className={`${styles.characterOption} ${
+                        details.hairColour === option.id ? styles.characterOptionSelected : ""
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name={`hair-colour-${currentCharacter.id}`}
+                        value={option.id}
+                        checked={details.hairColour === option.id}
+                        onChange={() =>
+                          updateCharacterDetail(currentCharacter.id, "hairColour", option.id)
+                        }
+                      />
+                      <span
+                        className={styles.characterColorPatch}
+                        style={{ backgroundColor: option.color }}
+                      />
+                      <span>{option.label}</span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+
+              <fieldset className={styles.characterChoiceGroup}>
+                <legend>Skin colour</legend>
+                <div className={styles.characterColorOptions}>
+                  {currentCharacter.skinTones.map((option) => (
+                    <label
+                      key={option.id}
+                      className={`${styles.characterOption} ${
+                        details.skinTone === option.id ? styles.characterOptionSelected : ""
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name={`skin-tone-${currentCharacter.id}`}
+                        value={option.id}
+                        checked={details.skinTone === option.id}
+                        onChange={() =>
+                          updateCharacterDetail(currentCharacter.id, "skinTone", option.id)
+                        }
+                      />
+                      <span
+                        className={styles.characterColorPatch}
+                        style={{ backgroundColor: option.color }}
+                      />
+                      <span>{option.label}</span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            </div>
+          ) : (
+            <div className={styles.characterOptionsPlaceholder} aria-live="polite">
+              <p>Choose a gender to see the character details.</p>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  function renderStepContent() {
+    if (step === 0) {
+      return (
+        <section
+          className={`${styles.panel} ${styles.characterPanel}`}
+          aria-labelledby="character-title"
+        >
+          <div className={`${styles.panelHeading} ${styles.characterPanelHeading}`}>
+            <div>
+              <p className={styles.eyebrow}>Step 1 of {STEPS.length}</p>
+              <h2 id="character-title">Character details</h2>
+              {visibleCharacterCount === 1 && nameIsValid ? (
+                <p className={styles.characterNamePreview} aria-live="polite">
+                  Shown in your story: <strong>{title}</strong>
+                </p>
               ) : null}
             </div>
-
-            <div className={styles.appearanceNavigation}>
-              <button
-                type="button"
-                onClick={() => setAppearanceStep((current) => Math.max(current - 1, 0))}
-                disabled={appearanceStep === 0}
-                aria-label="Previous character option"
-              >
-                <span aria-hidden="true">←</span> Previous
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  setAppearanceStep((current) =>
-                    Math.min(current + 1, APPEARANCE_STEPS.length - 1),
-                  )
-                }
-                disabled={appearanceStep === APPEARANCE_STEPS.length - 1}
-                aria-label="Next character option"
-              >
-                Next <span aria-hidden="true">→</span>
-              </button>
-            </div>
           </div>
+
+          <div className={styles.characterSections}>
+            {book.characters.slice(0, visibleCharacterCount).map((item, index) => {
+              const isExpanded = openCharacterIndex === index;
+              const label = characterDetails[item.id].name.trim() || `Character ${index + 1}`;
+
+              return (
+                <div className={styles.characterAccordion} key={item.id}>
+                  {visibleCharacterCount > 1 ? (
+                    <button
+                      type="button"
+                      className={`${styles.characterAccordionButton} ${
+                        isExpanded ? styles.characterAccordionButtonOpen : ""
+                      }`}
+                      aria-expanded={isExpanded}
+                      onClick={() => {
+                        setOpenCharacterIndex(isExpanded ? null : index);
+                        setShowNameError(false);
+                      }}
+                    >
+                      <span>
+                        <strong>{label}</strong>
+                        <small>Character {index + 1}</small>
+                      </span>
+                      <span aria-hidden="true">{isExpanded ? "−" : "+"}</span>
+                    </button>
+                  ) : null}
+                  {isExpanded ? renderCharacterEditor(item, index) : null}
+                </div>
+              );
+            })}
+          </div>
+
+          {visibleCharacterCount < book.characters.length ? (
+            <button
+              type="button"
+              className={styles.addCharacterButton}
+              onClick={() => {
+                setVisibleCharacterCount((count) => count + 1);
+                setOpenCharacterIndex(visibleCharacterCount);
+                setShowNameError(false);
+              }}
+            >
+              + Add next character
+            </button>
+          ) : null}
         </section>
       );
     }
 
     if (step === 2) {
       return (
-        <section className={styles.panel} aria-labelledby="dedication-title">
-          <div className={styles.panelHeading}>
+        <section
+          className={`${styles.panel} ${styles.messagePanel}`}
+          aria-labelledby="dedication-title"
+        >
+          <div className={`${styles.panelHeading} ${styles.messagePanelHeading}`}>
             <div>
-              <p className={styles.eyebrow}>Step 3 of {STEPS.length} · Optional</p>
-              <h2 id="dedication-title">Add a loving dedication</h2>
-              <p>Leave a personal message on the first page, or skip this step.</p>
+              <p className={styles.eyebrow}>Step 3 of {STEPS.length}</p>
+              <h2 id="dedication-title">Message</h2>
             </div>
           </div>
 
@@ -328,261 +857,163 @@ export default function PersonalizationWizard({ book }) {
             maxLength={300}
             rows={5}
             placeholder={`Dear ${name}, ...`}
+            aria-describedby="dedication-help dedication-count"
           />
           <div className={styles.inputFooter}>
-            <p className={styles.helpText}>Your message will be printed exactly as written.</p>
-            <span className={styles.characterCount}>{dedication.length} / 300</span>
+            <p className={styles.helpText} id="dedication-help">
+              Your message will be printed exactly as written.
+            </p>
+            <span className={styles.characterCount} id="dedication-count">
+              {dedication.length} / 300
+            </span>
           </div>
           <label className={styles.fieldLabel} htmlFor="sender">
-            From (optional)
+            From / sender
           </label>
-          <input
-            id="sender"
-            className={styles.textInput}
-            value={sender}
-            onChange={(event) => setSender(event.target.value)}
-            maxLength={40}
-            placeholder="Mum & Dad"
-          />
+          <div className={styles.inputRow}>
+            <input
+              id="sender"
+              className={styles.textInput}
+              value={sender}
+              onChange={(event) => setSender(event.target.value)}
+              maxLength={40}
+              placeholder="Mum & Dad"
+              aria-describedby="sender-count"
+            />
+            <span className={styles.characterCount} id="sender-count">
+              {sender.length} / 40
+            </span>
+          </div>
+        </section>
+      );
+    }
+
+    if (step === 1) {
+      return (
+        <section
+          className={`${styles.panel} ${styles.coverPanel}`}
+          aria-labelledby="cover-title"
+        >
+          <div className={`${styles.panelHeading} ${styles.coverPanelHeading}`}>
+            <div>
+              <p className={styles.eyebrow}>Step 2 of {STEPS.length}</p>
+              <h2 id="cover-title">Choose your cover</h2>
+            </div>
+          </div>
+
+          <div className={styles.coverLayout}>
+            <div className={styles.coverControls}>
+              <fieldset className={styles.coverOptionGroup}>
+                <legend className={styles.coverOptionTitle}>Choose colour</legend>
+                <div className={styles.coverColorOptions}>
+                  {COVER_COLORS.map((option) => (
+                    <label
+                      key={option.id}
+                      className={`${styles.coverColorOption} ${
+                        coverColorId === option.id ? styles.coverOptionSelected : ""
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="cover-color"
+                        value={option.id}
+                        checked={coverColorId === option.id}
+                        onChange={() => setCoverColorId(option.id)}
+                      />
+                      <span
+                        className={styles.coverColorSwatch}
+                        style={{ backgroundColor: option.color }}
+                        aria-hidden="true"
+                      />
+                      <span>{option.label}</span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+
+              <fieldset className={styles.coverOptionGroup}>
+                <legend className={styles.coverOptionTitle}>Select book format</legend>
+                <div className={styles.bookFormatOptions}>
+                  {BOOK_FORMATS.map((option) => (
+                    <label
+                      key={option.id}
+                      className={`${styles.bookFormatOption} ${
+                        bookFormatId === option.id ? styles.coverOptionSelected : ""
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="book-format"
+                        value={option.id}
+                        checked={bookFormatId === option.id}
+                        onChange={() => setBookFormatId(option.id)}
+                      />
+                      <span>{option.label}</span>
+                      <strong>{formatPrice(option.price)}</strong>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+
+              <fieldset className={styles.coverOptionGroup}>
+                <legend className={styles.coverOptionTitle}>Character name on the cover</legend>
+                <div className={styles.coverCharacterOptions}>
+                  {availableCoverCharacters.map((item, index) => {
+                    const itemName =
+                      characterDetails[item.id].name.trim() || `Character ${index + 1}`;
+
+                    return (
+                      <label
+                        key={item.id}
+                        className={`${styles.coverCharacterOption} ${
+                          coverCharacterId === item.id ? styles.coverOptionSelected : ""
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="cover-character"
+                          value={item.id}
+                          checked={coverCharacterId === item.id}
+                          onChange={() => setCoverCharacterId(item.id)}
+                        />
+                        <span>{itemName}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </fieldset>
+            </div>
+
+            <aside className={styles.coverPreview} aria-label="Character preview">
+              <h3>Character preview</h3>
+              <div className={styles.coverPreviewPortrait}>
+                <Image
+                  src={coverPortraitPath}
+                  alt={`${coverCharacterName} character preview`}
+                  fill
+                  sizes="(max-width: 40em) 6rem, 15rem"
+                />
+              </div>
+              <p>{coverCharacterName}</p>
+            </aside>
+          </div>
         </section>
       );
     }
 
     if (step === 3) {
-      return (
-        <section className={styles.panel} aria-labelledby="cover-title">
-          <div className={styles.panelHeading}>
-            <div>
-              <p className={styles.eyebrow}>Step 4 of {STEPS.length}</p>
-              <h2 id="cover-title">Your book cover</h2>
-              <p>One cover design for this first edition. Your title updates with the name.</p>
-            </div>
-          </div>
-
-          <div className={styles.coverChoice}>
-            <div className={styles.coverMock} style={{ backgroundColor: book.cover.color }}>
-              <p className={styles.coverHeading}>{title}</p>
-              <div className={styles.coverCharacter}>
-                <Image src={portraitPath} alt="" fill sizes="15rem" />
-              </div>
-              <span className={styles.coverFooter}>A story made especially for you</span>
-            </div>
-            <div className={styles.coverDetails}>
-              <div>
-                <strong>{book.cover.label}</strong>
-                <p>The story title is personalized with {name}’s name.</p>
-              </div>
-            </div>
-          </div>
-        </section>
-      );
+      return renderOrderStepContent();
     }
 
-    if (step === 4) {
-      return (
-        <section className={styles.panel} aria-labelledby="preview-title">
-          <div className={styles.panelHeading}>
-            <div>
-              <p className={styles.eyebrow}>Step 5 of {STEPS.length}</p>
-              <h2 id="preview-title">Preview {name}’s story</h2>
-              <p>Use the arrows to turn through the illustrated pages.</p>
-            </div>
-          </div>
-
-          <div className={styles.pagePreview}>
-            {isLockedPreview ? (
-              <div className={styles.lockedPreview}>
-                <Image
-                  src={getPageArtworkPath(book, selection, book.storyPages[previewPageCount])}
-                  alt=""
-                  aria-hidden="true"
-                  fill
-                  sizes="(max-width: 48em) 100vw, 52rem"
-                  className={styles.lockedArtwork}
-                />
-                <div className={styles.lockedMessage}>
-                  <h3>The rest of the story is waiting</h3>
-                  <p>
-                    Buy the ebook to get the full personalized PDF with all {book.storyPages.length}{" "}
-                    pages.
-                  </p>
-                </div>
-              </div>
-            ) : (
-              <div
-                className={styles.pageArtwork}
-                style={{
-                  aspectRatio: artworkDimensions
-                    ? `${artworkDimensions.width} / ${artworkDimensions.height}`
-                    : `${textLayout.canvas.widthPx} / ${textLayout.canvas.heightPx}`,
-                }}
-              >
-                <Image
-                  src={getPageArtworkPath(book, selection, currentPage)}
-                  alt={`Illustration for page ${pageIndex + 1} of ${book.title}`}
-                  fill
-                  sizes="(max-width: 48em) 100vw, 52rem"
-                  priority
-                  onLoad={(event) => {
-                    setArtworkDimensions({
-                      width: event.currentTarget.naturalWidth,
-                      height: event.currentTarget.naturalHeight,
-                    });
-                  }}
-                />
-                <div className={styles.pageText} aria-live="polite">
-                  {artworkDimensions &&
-                    textLayout.placements.map((placement, index) => {
-                      const box = placement.boxPx
-                        ? {
-                            x: (placement.boxPx.x / textLayout.canvas.widthPx) * 100,
-                            y: (placement.boxPx.y / textLayout.canvas.heightPx) * 100,
-                            w: (placement.boxPx.w / textLayout.canvas.widthPx) * 100,
-                            h: (placement.boxPx.h / textLayout.canvas.heightPx) * 100,
-                          }
-                        : placement.boxPct;
-                      const sourceBox = placement.boxPx ?? {
-                        w: (box.w / 100) * textLayout.canvas.widthPx,
-                        h: (box.h / 100) * textLayout.canvas.heightPx,
-                      };
-
-                      return (
-                        <p
-                          key={placement.id}
-                          style={{
-                            left: `${box.x}%`,
-                            top: `${box.y}%`,
-                            width: `${box.w}%`,
-                            height: `${box.h}%`,
-                            color: textLayout.defaults.color,
-                            fontFamily: `"${textLayout.defaults.fontFamily}", serif`,
-                            fontSize: `${
-                              ((textLayout.defaults.sizePt * 100) / 720) *
-                              getTextFontScale(
-                                textBlocks[index],
-                                sourceBox,
-                                textLayout.defaults,
-                                textLayout.canvas,
-                              )
-                            }cqw`,
-                            textAlign: textLayout.defaults.align,
-                          }}
-                        >
-                          {textBlocks[index]}
-                        </p>
-                      );
-                    })}
-                </div>
-              </div>
-            )}
-            <div className={styles.pageCopy} aria-live="polite">
-              <span>
-                {isLockedPreview
-                  ? `${previewPageCount} preview pages shown`
-                  : `Page ${pageIndex + 1} of ${previewPageCount}`}
-              </span>
-            </div>
-            <div className={styles.pageControls}>
-              <button
-                type="button"
-                onClick={() => setPageIndex((index) => Math.max(index - 1, 0))}
-                disabled={pageIndex === 0}
-              >
-                Previous page
-              </button>
-              <div className={styles.pageDots} aria-label="Choose a preview page">
-                {book.storyPages.slice(0, previewPageCount).map((page, index) => (
-                  <button
-                    key={page.id}
-                    type="button"
-                    className={pageIndex === index ? styles.pageDotActive : ""}
-                    aria-label={`Go to page ${index + 1}`}
-                    aria-current={pageIndex === index ? "page" : undefined}
-                    onClick={() => setPageIndex(index)}
-                  />
-                ))}
-              </div>
-              <button
-                type="button"
-                onClick={() => setPageIndex((index) => Math.min(index + 1, previewPageCount))}
-                disabled={isLockedPreview || previewPageCount === book.storyPages.length}
-              >
-                {isLockedPreview ? "Preview complete" : "Next page"}
-              </button>
-            </div>
-          </div>
-        </section>
-      );
-    }
-
-    return (
-      <section className={styles.panel} aria-labelledby="review-title">
-        <div className={styles.panelHeading}>
-          <div>
-            <p className={styles.eyebrow}>Step 6 of {STEPS.length}</p>
-            <h2 id="review-title">A little look at your book</h2>
-            <p>Review the choices before you finish this preview.</p>
-          </div>
-        </div>
-
-        <div className={styles.reviewGrid}>
-          <div className={styles.reviewCover} style={{ backgroundColor: book.cover.color }}>
-            <strong>{title}</strong>
-            <div className={styles.reviewCharacter}>
-              <Image src={portraitPath} alt="" fill sizes="12rem" />
-            </div>
-          </div>
-          <dl className={styles.reviewDetails}>
-            <div>
-              <dt>Recipient</dt>
-              <dd>{name}</dd>
-            </div>
-            <div>
-              <dt>Character</dt>
-              <dd>
-                {character.skinTones.find((option) => option.id === skinTone)?.label} skin ·{" "}
-                {character.hairColours.find((option) => option.id === hairColour)?.label} hair ·{" "}
-                {character.hairStyles.find((option) => option.id === hairStyle)?.label} cut
-              </dd>
-            </div>
-            <div>
-              <dt>Cover</dt>
-              <dd>{book.cover.label}</dd>
-            </div>
-            <div className={styles.reviewPrice}>
-              <dt>Book price</dt>
-              <dd>{formatPrice(book.priceFrom)}</dd>
-            </div>
-          </dl>
-        </div>
-
-        <p className={styles.reviewNote}>
-          This is a personalization preview only. No order has been placed.
-        </p>
-        <div className={styles.downloadActions}>
-          <button
-            type="button"
-            className={styles.primaryButton}
-            onClick={downloadPdf}
-            disabled={isGeneratingPdf}
-          >
-            {isGeneratingPdf ? "Preparing your PDF…" : "Download personalized PDF"}
-          </button>
-          <p className={styles.helpText}>
-            Includes your personalized cover and all illustrated story pages.
-          </p>
-          {pdfError ? (
-            <p className={styles.errorText} role="alert">
-              {pdfError}
-            </p>
-          ) : null}
-        </div>
-      </section>
-    );
+    return null;
   }
 
   return (
-    <div className={styles.page}>
+    <div
+      className={`${styles.page} ${step === 0 ? styles.characterPage : ""} ${
+        step === 1 ? styles.coverPage : ""
+      } ${step === 2 ? styles.messagePage : ""} ${step === 3 ? styles.orderPage : ""}`}
+    >
       <div className={styles.container}>
         <nav className={styles.breadcrumbs} aria-label="Breadcrumb">
           <Link href="/books">Books</Link>
@@ -614,44 +1045,50 @@ export default function PersonalizationWizard({ book }) {
             </li>
           ))}
         </ol>
-        <div className={styles.content}>
-          <div className={styles.mainColumn}>
+        <div
+          className={
+            step === 0
+              ? styles.characterContent
+              : step === 1
+                ? styles.coverContent
+                : step === 2
+                  ? styles.messageContent
+                  : styles.content
+          }
+        >
+          <div
+            className={
+              step === 0
+                ? styles.characterMainColumn
+                : step === 1
+                  ? styles.coverMainColumn
+                  : step === 2
+                    ? styles.messageMainColumn
+                    : styles.mainColumn
+            }
+          >
             {renderStepContent()}
-            <div className={styles.navigation}>
-              <button
-                type="button"
-                className={styles.secondaryButton}
-                onClick={goBack}
-                disabled={step === 0}
-              >
-                Back
-              </button>
-              {step < STEPS.length - 1 ? (
-                <button type="button" className={styles.primaryButton} onClick={continueFlow}>
-                  {step === 1 && appearanceStep < APPEARANCE_STEPS.length - 1
-                    ? `Next: ${APPEARANCE_STEPS[appearanceStep + 1].label}`
-                    : step === STEPS.length - 2
-                      ? "Review your choices"
-                      : "Continue"}
+            {step < STEPS.length - 1 ? (
+              <div className={styles.navigation}>
+                <button
+                  type="button"
+                  className={styles.secondaryButton}
+                  onClick={goBack}
+                  disabled={step === 0}
+                >
+                  Back
                 </button>
-              ) : (
-                <Link className={styles.primaryButton} href={`/books/${book.slug}`}>
-                  Back to book details
-                </Link>
-              )}
-            </div>
+                <button type="button" className={styles.primaryButton} onClick={continueFlow}>
+                  {step === 0
+                    ? "Save & Next"
+                    : step === 1
+                      ? "Save & add your message"
+                      : "Save & Next"}
+                </button>
+              </div>
+            ) : null}
           </div>
 
-          <aside className={styles.summary} aria-label="Personalization summary">
-            <p className={styles.summaryEyebrow}>Your book so far</p>
-            <div className={styles.summaryCover}>
-              <div className={styles.summaryCharacter}>
-                <Image src={portraitPath} alt="" fill sizes="(max-width: 48em) 70vw, 14rem" />
-              </div>
-            </div>
-            <h2>{title}</h2>
-            <p>{formatPrice(book.priceFrom)} · {book.storyPages.length} illustrated pages</p>
-          </aside>
         </div>
       </div>
     </div>
