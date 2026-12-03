@@ -35,13 +35,28 @@
 @media (max-width: 39.999em) {
   .panel {
     padding: var(--space-3);
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .messageFields {
+    flex: 0 0 auto;
+    margin-inline: 0;
   }
 
   .messageTextarea {
-    min-height: clamp(7rem, 18vh, 10rem);
+    min-height: clamp(8rem, 22svh, 14rem);
+    max-height: 45svh;
+    flex: 0 1 auto;
   }
 
   .messageInputFooter {
+    align-items: flex-start;
     margin-bottom: var(--space-2);
+  }
+
+  .messageInputFooter .helpText {
+    min-width: 0;
   }
 }

@@ -10,6 +10,7 @@ import {
 import Icon from "@/components/ui/Icon";
 import styles from "./PersonalizationWizard.module.css";
 import CharacterStep from "./steps/character/CharacterStep";
+import { getInitialCharacterGender } from "./steps/character/genderOptions";
 import CoverStep from "./steps/cover/CoverStep";
 import DedicationStep from "./steps/dedication/DedicationStep";
 import ReviewStep from "./steps/review/ReviewStep";
@@ -41,7 +42,7 @@ export default function PersonalizationWizard({ book }) {
           skinTone: item.skinTones[0].id,
           hairColour: item.hairColours[0].id,
           hairStyle: item.hairStyles[0].id,
-          gender: "",
+          gender: getInitialCharacterGender(item),
         },
       ]),
     ),

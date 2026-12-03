@@ -425,8 +425,8 @@
 
 .visuallyHidden {
   position: absolute;
-  width: 1px;
-  height: 1px;
+  width: 0.0625rem;
+  height: 0.0625rem;
   overflow: hidden;
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
@@ -492,7 +492,9 @@
 
 @media (max-width: 39.999em) {
   .page {
-    padding-block: var(--space-4) var(--space-10);
+    height: 100dvh;
+    min-height: 100dvh;
+    padding-block: var(--space-3);
   }
 
   .characterPage {
@@ -564,20 +566,21 @@
 
   .stepLabel {
     position: absolute;
-    width: 1px;
-    height: 1px;
+    width: 0.0625rem;
+    height: 0.0625rem;
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
   }
 
   .navigation > * {
+    min-width: 0;
     flex: 1;
     padding-inline: var(--space-3);
   }
 }
 
-@media (max-height: 44rem) {
+@media (max-height: 44rem) and (min-width: 40em) {
   .page,
   .characterPage,
   .messagePage,
@@ -604,17 +607,6 @@
     flex-basis: 2.25rem;
   }
 
-  .stepper,
-  .characterPage .stepper,
-  .messagePage .stepper,
-  .coverPage .stepper,
-  .orderPage .stepper {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    row-gap: 0;
-    margin-bottom: var(--space-2);
-    padding-bottom: 0;
-  }
-
   .characterMainColumn {
     row-gap: var(--space-2);
   }
@@ -624,54 +616,7 @@
     margin-top: var(--space-2);
   }
 
-  .step,
-  .characterPage .step,
-  .messagePage .step,
-  .coverPage .step {
-    justify-content: center;
-    gap: 0;
-    padding: 0;
-  }
-
-  .stepLabel {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
   .step::after {
     display: none;
-  }
-}
-
-@media (max-height: 44rem) and (max-width: 39.999em) {
-  .header,
-  .characterPage .header,
-  .messagePage .header,
-  .coverPage .header,
-  .orderPage .header {
-    margin-bottom: var(--space-4);
-  }
-
-  .stepper,
-  .characterPage .stepper,
-  .messagePage .stepper,
-  .coverPage .stepper,
-  .orderPage .stepper {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    row-gap: 0;
-    padding-bottom: var(--space-1);
-  }
-
-  .step,
-  .characterPage .step,
-  .messagePage .step,
-  .coverPage .step {
-    justify-content: center;
-    gap: 0;
-    padding: 0;
   }
 }

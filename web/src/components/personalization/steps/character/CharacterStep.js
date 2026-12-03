@@ -7,13 +7,9 @@ import {
   renderNameTokens,
   validateRecipientName,
 } from "@/lib/personalization/render";
+import { getCharacterGenderOptions } from "./genderOptions";
 import styles from "../../PersonalizationWizard.module.css";
 import stepStyles from "./CharacterStep.module.css";
-
-const GENDER_LABELS = {
-  female: "Female",
-  male: "Male",
-};
 
 export default function CharacterStep({
   book,
@@ -38,6 +34,7 @@ export default function CharacterStep({
     const nameError = showNameError
       ? validateRecipientName(details.name, currentCharacter.nameField)
       : "";
+    const genderOptions = getCharacterGenderOptions(currentCharacter);
     const currentTitle = renderNameTokens(
       book.titleTemplate,
       book.characters.slice(0, visibleCharacterCount).map((item) => ({
@@ -125,44 +122,49 @@ export default function CharacterStep({
               Use 2–{currentCharacter.nameField.maxLength} letters only.
             </p>
           </div>
-          {currentCharacter.genderOptions?.length ? (
-            <fieldset className={stepStyles.genderGroup}>
-              <legend className={styles.fieldLabel}>Gender</legend>
-              <div className={stepStyles.genderOptions}>
-                {currentCharacter.genderOptions.map((option) => (
-                  <label
-                    key={option}
-                    className={`${stepStyles.genderOption} ${
-                      details.gender === option ? stepStyles.genderSelected : ""
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name={`character-gender-${currentCharacter.id}`}
-                      value={option}
-                      checked={details.gender === option}
-                      onChange={() =>
-                        updateCharacterDetail(
-                          currentCharacter.id,
-                          "gender",
-                          option,
-                        )
-                      }
-                    />
-                    <span>{GENDER_LABELS[option] ?? option}</span>
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-          ) : null}
+          <fieldset className={stepStyles.genderGroup}>
+            <legend className={styles.fieldLabel}>Gender</legend>
+            <div className={stepStyles.genderOptions}>
+              {genderOptions.map((option) => (
+                <label
+                  key={option.value}
+                  className={`${stepStyles.genderOption} ${
+                    details.gender === option.value
+                      ? stepStyles.genderSelected
+                      : ""
+                  } ${option.disabled ? stepStyles.genderOptionDisabled : ""}`}
+                >
+                  <input
+                    type="radio"
+                    name={`character-gender-${currentCharacter.id}`}
+                    value={option.value}
+                    checked={details.gender === option.value}
+                    disabled={option.disabled}
+                    onChange={() =>
+                      updateCharacterDetail(
+                        currentCharacter.id,
+                        "gender",
+                        option.value,
+                      )
+                    }
+                  />
+                  <span>{option.label}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
         </div>
 
-        {details.gender ? (
+        {details.gender || currentCharacter.gender === "none" ? (
           <div className={stepStyles.characterBuilder}>
             <div
               className={stepStyles.characterPortrait}
               role="img"
-              aria-label={`${details.name.trim() || details.gender} character preview`}
+              aria-label={
+                currentCharacter.gender === "none"
+                  ? `${details.name.trim() || "Character"} neutral preview`
+                  : `${details.name.trim() || details.gender} character preview`
+              }
             >
               <Image src={portraitPath} alt="" fill sizes="12rem" priority />
             </div>

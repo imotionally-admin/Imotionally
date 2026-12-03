@@ -100,7 +100,8 @@ const SARA_BOOK = {
     {
       id: "c1",
       label: "Child",
-      genderOptions: ["female"],
+      gender: "girl",
+      genderLabelStyle: "child",
       nameField: {
         minLength: 2,
         maxLength: 10,
@@ -113,7 +114,8 @@ const SARA_BOOK = {
     {
       id: "c2",
       label: "Friend",
-      genderOptions: ["female", "male"],
+      gender: "both",
+      genderLabelStyle: "child",
       nameField: {
         minLength: 2,
         maxLength: 10,

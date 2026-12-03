@@ -356,10 +356,6 @@ export default function ReviewStep({
               })}
             </fieldset>
           </section>
-          <div className={stepStyles.mobileOrderSummary}>
-            {renderOrderPriceSummary()}
-            {renderAddToCartButton()}
-          </div>
         </div>
         <div className={stepStyles.orderBookColumn}>
           <div className={stepStyles.orderSummaryBar}>
@@ -513,6 +509,10 @@ export default function ReviewStep({
             </div>
           </section>
         </div>
+      </div>
+      <div className={stepStyles.mobileOrderSummary}>
+        {renderOrderPriceSummary()}
+        {renderAddToCartButton()}
       </div>
     </section>
   );
