@@ -10,6 +10,11 @@ const hairColours = [
   { id: "hc2", code: "HC2", label: "Black", color: "#211D1E" },
 ];
 
+const hairStyles = [
+  { id: "bob", label: "Bob", code: "H1" },
+  { id: "layer-cut", label: "Layer cut", code: "H1" },
+];
+
 const defaultVariant = "H1_S1_HC1";
 
 const galleryImages = [1, 2, 3, 4, 5].map((page) => ({
@@ -95,16 +100,27 @@ const SARA_BOOK = {
     {
       id: "c1",
       label: "Child",
+      genderOptions: ["female"],
       nameField: {
         minLength: 2,
         maxLength: 10,
       },
       skinTones,
       hairColours,
-      hairStyles: [
-        { id: "bob", label: "Bob", code: "H1" },
-        { id: "layer-cut", label: "Layer cut", code: "H1" },
-      ],
+      hairStyles,
+      appearance: ["skinTone", "hairColour", "hairStyle"],
+    },
+    {
+      id: "c2",
+      label: "Friend",
+      genderOptions: ["female", "male"],
+      nameField: {
+        minLength: 2,
+        maxLength: 10,
+      },
+      skinTones,
+      hairColours,
+      hairStyles,
       appearance: ["skinTone", "hairColour", "hairStyle"],
     },
   ],

@@ -1,0 +1,534 @@
+.panel {
+  height: 100%;
+  min-height: 0;
+  padding: clamp(var(--space-4), 2vw, var(--space-6));
+}
+
+.panelScrollable {
+  overflow: hidden;
+}
+
+.scrollableCharacterSections {
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.scrollableCharacterSections::-webkit-scrollbar {
+  display: none;
+}
+
+.step {
+  display: grid;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.options {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.hairStyles.hairStyles,
+.colourPatches.colourPatches {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: var(--space-2);
+}
+
+.hairStyleOption.hairStyleOption {
+  width: 3.75rem;
+  min-height: 3.75rem;
+  flex: 0 0 3.75rem;
+  aspect-ratio: 1;
+  flex-direction: column;
+  padding: var(--space-1);
+}
+
+.colourOption.colourOption {
+  width: 3.75rem;
+  height: 3.75rem;
+  min-height: 0;
+  flex: 0 0 3.75rem;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 0.5rem;
+}
+
+.patch.patch {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: 0.5rem;
+}
+
+.colourOption.optionSelected {
+  border-color: var(--color-action);
+  box-shadow: none;
+}
+
+.optionSelected {
+  border-color: var(--color-action);
+  box-shadow: 0 0 0 var(--border-width) var(--color-action);
+}
+
+.addCharacterBar {
+  display: flex;
+  width: 100%;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: flex-end;
+  border-top: var(--border-width) solid var(--color-border);
+  background: var(--color-surface);
+  margin-bottom: calc(-1 * clamp(var(--space-4), 2vw, var(--space-6)));
+  padding: var(--space-2);
+}
+
+.panelHeading {
+  margin-bottom: var(--space-3);
+}
+
+.panelHeading .characterEyebrow {
+  margin-bottom: var(--space-2);
+}
+
+.panelHeading h2,
+.panelHeading h3 {
+  margin-bottom: 0;
+  font-size: var(--text-xl);
+}
+
+.panelHeading h3 {
+  margin-top: 0;
+}
+
+.characterNamePreview {
+  margin-top: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  line-height: var(--leading-snug);
+}
+
+.characterNamePreview strong {
+  color: var(--color-heading);
+}
+
+.characterSections {
+  display: grid;
+  align-content: start;
+  min-height: 0;
+  flex: 1;
+  gap: var(--space-3);
+}
+
+.characterAccordion {
+  min-width: 0;
+}
+
+.characterAccordionExpanded {
+  border-bottom: var(--border-width) solid var(--color-action);
+}
+
+.characterAccordionButton {
+  display: flex;
+  width: 100%;
+  min-height: 3.5rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-2) var(--space-4);
+  border: var(--border-width) solid var(--color-action);
+  border-radius: var(--radius-md);
+  background: var(--color-white);
+  color: var(--color-heading);
+  text-align: left;
+}
+
+.characterAccordionIdentity {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.characterAccordionAvatar {
+  display: grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex: 0 0 2.25rem;
+  place-items: center;
+  border-radius: 50%;
+  background-color: color-mix(in srgb, var(--color-action) 12%, transparent);
+  color: var(--color-action);
+}
+
+.characterAccordionChevron {
+  display: inline-flex;
+  align-items: center;
+  color: var(--color-link);
+  font-size: var(--text-lg);
+  transition: transform var(--duration-fast) var(--ease-out);
+}
+
+.characterAccordionContent {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows var(--duration-fast) var(--ease-out),
+    opacity var(--duration-fast) var(--ease-out);
+}
+
+.characterAccordionContentOpen {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.characterAccordionContentInner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.characterAccordionButtonOpen {
+  border: 0;
+  border-top: var(--border-width) solid var(--color-action);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.characterAccordionButtonOpen .characterAccordionChevron {
+  transform: rotate(180deg);
+}
+
+.characterEditor {
+  min-width: 0;
+  margin-inline-start: clamp(var(--space-6), 2.5vw, var(--space-8));
+  margin-inline-end: var(--space-4);
+}
+
+.characterEditorExpanded {
+  margin-block: var(--space-1) var(--space-4);
+  padding-block: var(--space-1) var(--space-3);
+}
+
+.characterEditorExpanded .panelHeading {
+  margin-bottom: var(--space-1);
+}
+
+.characterTopFields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-8);
+}
+
+.characterFieldLabel {
+  margin-bottom: var(--space-1);
+}
+
+.characterFieldHelp {
+  margin-top: var(--space-1);
+}
+
+.genderGroup {
+  min-width: 0;
+  border: 0;
+}
+
+.genderGroup legend {
+  padding: 0;
+}
+
+.genderOptions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.genderOption.genderOption {
+  position: relative;
+  display: inline-flex;
+  min-width: 0;
+  min-height: 0;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-1);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-strong);
+  cursor: pointer;
+}
+
+.genderOption.genderOption input {
+  position: static;
+  width: 1rem;
+  height: 1rem;
+  flex: 0 0 1rem;
+  margin: 0;
+  opacity: 1;
+  accent-color: var(--color-action);
+}
+
+.genderOption:has(input:focus-visible),
+.characterOption:has(input:focus-visible) {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.genderSelected {
+  color: var(--color-action);
+  font-weight: var(--weight-semibold);
+}
+
+.characterBuilder {
+  display: grid;
+  min-height: 9rem;
+  grid-template-columns: clamp(8rem, 20%, 14rem) minmax(0, 1fr);
+  align-items: stretch;
+  gap: clamp(var(--space-4), 3vw, var(--space-8));
+  margin-top: var(--space-3);
+}
+
+.characterPortrait {
+  position: relative;
+  display: grid;
+  width: min(100%, 14rem);
+  height: auto;
+  align-self: stretch;
+  place-items: center;
+  overflow: hidden;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-a101);
+}
+
+.characterPortrait img {
+  object-fit: cover;
+  mix-blend-mode: multiply;
+}
+
+.characterOptions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-content: center;
+  gap: clamp(var(--space-2), 1.5vw, var(--space-5));
+}
+
+.characterOptions.options {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.characterChoiceGroup {
+  min-width: 0;
+  border: 0;
+}
+
+.characterChoiceGroup legend {
+  margin-bottom: var(--space-2);
+  color: var(--color-heading);
+  font-size: var(--text-p3);
+  font-weight: var(--weight-semibold);
+}
+
+.characterStyleOptions,
+.characterColorOptions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(3.75rem, 1fr));
+  gap: var(--space-2);
+}
+
+.characterOption {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: 4.25rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-white);
+  color: var(--color-text-strong);
+  font-size: var(--text-xs);
+  text-align: center;
+  cursor: pointer;
+}
+
+.characterOption input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.characterColorPatch {
+  width: 1.5rem;
+  height: 1.5rem;
+  border: var(--border-width) solid rgb(0 0 0 / 12%);
+  border-radius: 50%;
+}
+
+.addCharacterButton {
+  align-self: auto;
+  margin: 0;
+  color: var(--color-link);
+  font-size: var(--text-p3);
+  font-weight: var(--weight-semibold);
+}
+
+.addCharacterButton:disabled {
+  color: var(--color-text-muted);
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .characterAccordionContent,
+  .characterAccordionChevron {
+    transition: none;
+  }
+}
+
+@media (max-width: 39.999em) {
+  .panel {
+    padding: var(--space-3);
+  }
+
+  .characterTopFields {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    gap: var(--space-3);
+  }
+
+  .characterBuilder {
+    min-height: 9.5rem;
+    grid-template-columns: minmax(8rem, 0.45fr) minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+
+  .characterPortrait {
+    height: min(32vh, 14rem);
+    align-self: center;
+  }
+
+  .characterOptions {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+  }
+
+  .characterChoiceGroup legend {
+    margin-bottom: var(--space-1);
+  }
+
+  .characterStyleOptions,
+  .characterColorOptions {
+    grid-template-columns: repeat(auto-fit, minmax(5rem, 1fr));
+    gap: var(--space-1);
+  }
+
+  .characterOption {
+    min-height: 2.25rem;
+    flex-direction: row;
+    padding: var(--space-1);
+  }
+
+  .characterColorPatch {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  .addCharacterBar {
+    margin-bottom: calc(-1 * var(--space-3));
+  }
+}
+
+@media (max-height: 44rem) {
+  .panel {
+    padding: var(--space-2);
+  }
+
+  .addCharacterBar {
+    margin-bottom: calc(-1 * var(--space-2));
+  }
+
+  .hairStyleOption.hairStyleOption {
+    width: 2.75rem;
+    min-height: 2.75rem;
+    flex-basis: 2.75rem;
+  }
+
+  .colourOption.colourOption {
+    width: 2.75rem;
+    height: 2.75rem;
+    flex-basis: 2.75rem;
+  }
+
+  .panelHeading {
+    margin-bottom: var(--space-1);
+  }
+
+  .panelHeading h2,
+  .panelHeading h3 {
+    font-size: var(--text-p2);
+  }
+
+  .panelHeading .characterNamePreview,
+  .characterTopFields .characterFieldHelp {
+    display: none;
+  }
+
+  .characterBuilder {
+    min-height: 0;
+    margin-top: var(--space-1);
+  }
+
+  .characterOptions {
+    gap: var(--space-1);
+  }
+
+  .characterChoiceGroup legend {
+    margin-bottom: var(--space-1);
+    font-size: var(--text-xs);
+  }
+}
+
+@media (max-height: 44rem) and (max-width: 39.999em) {
+  .panel {
+    padding-block: var(--space-1);
+  }
+
+  .addCharacterBar {
+    margin-bottom: calc(-1 * var(--space-1));
+  }
+
+  .hairStyleOption.hairStyleOption {
+    width: 2.5rem;
+    min-height: 2.5rem;
+    flex-basis: 2.5rem;
+  }
+
+  .colourOption.colourOption {
+    width: 2.5rem;
+    height: 2.5rem;
+    flex-basis: 2.5rem;
+  }
+
+  .panelHeading .characterEyebrow {
+    display: none;
+  }
+
+  .characterBuilder {
+    margin-top: 0;
+  }
+
+  .characterPortrait {
+    height: min(28vh, 12rem);
+  }
+}

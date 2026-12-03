@@ -1,6 +1,7 @@
 import { DM_Sans, Playfair_Display } from "next/font/google";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
+import RouteShell from "@/components/layout/RouteShell";
 import { ToastProvider } from "@/context/ToastContext";
 import "./globals.css";
 
@@ -17,7 +18,9 @@ const dmSans = DM_Sans({
 });
 
 export const metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
+  ),
   title: {
     default: "Imotionally | Personalized Storybooks",
     template: "%s | Imotionally",
@@ -45,9 +48,9 @@ export default function RootLayout({ children }) {
           Skip to content
         </a>
         <ToastProvider>
-          <Header />
-          <main id="main">{children}</main>
-          <Footer />
+          <RouteShell header={<Header />} footer={<Footer />}>
+            {children}
+          </RouteShell>
         </ToastProvider>
       </body>
     </html>
