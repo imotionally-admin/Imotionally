@@ -53,20 +53,9 @@ export default function CharacterStep({
         id={`character-editor-${currentCharacter.id}`}
       >
         {visibleCharacterCount > 1 ? (
-          <div className={`${styles.panelHeading} ${stepStyles.panelHeading}`}>
+          <div className={stepStyles.panelHeading}>
             <div>
               <h3>Character {index + 1} details</h3>
-              {!validateRecipientName(
-                details.name,
-                currentCharacter.nameField,
-              ) ? (
-                <p
-                  className={stepStyles.characterNamePreview}
-                  aria-live="polite"
-                >
-                  Shown in your story: <strong>{currentTitle}</strong>
-                </p>
-              ) : null}
             </div>
           </div>
         ) : null}
@@ -115,12 +104,6 @@ export default function CharacterStep({
                 {nameError}
               </p>
             ) : null}
-            <p
-              className={`${styles.helpText} ${stepStyles.characterFieldHelp}`}
-              id={`name-help-${currentCharacter.id}`}
-            >
-              Use 2–{currentCharacter.nameField.maxLength} letters only.
-            </p>
           </div>
           <fieldset className={stepStyles.genderGroup}>
             <legend className={styles.fieldLabel}>Gender</legend>
@@ -305,14 +288,14 @@ export default function CharacterStep({
   return (
     <div className={stepStyles.step}>
       <section
-        className={`${styles.panel} ${stepStyles.panel} ${
+        className={`${stepStyles.panel} ${
           visibleCharacterCount > 1 ? stepStyles.panelScrollable : ""
         }`}
         aria-labelledby="character-title"
       >
-        <div className={`${styles.panelHeading} ${stepStyles.panelHeading}`}>
+        <div className={stepStyles.panelHeading}>
           <div>
-            <p className={`${styles.eyebrow} ${stepStyles.characterEyebrow}`}>
+            <p className={stepStyles.characterEyebrow}>
               Step 1 of 4
             </p>
             <h2 id="character-title">First, let’s build your own character</h2>

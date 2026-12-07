@@ -4,6 +4,7 @@ import Image from "next/image";
 import { formatPrice } from "@/utils/formatPrice";
 import styles from "../../PersonalizationWizard.module.css";
 import stepStyles from "./CoverStep.module.css";
+import { DedicationFields } from "../dedication/DedicationStep";
 
 export default function CoverStep({
   coverColors,
@@ -18,21 +19,30 @@ export default function CoverStep({
   setCoverCharacterId,
   coverCharacterName,
   coverPortraitPath,
+  name,
+  dedication,
+  setDedication,
+  sender,
+  setSender,
 }) {
   return (
     <section
-      className={`${styles.panel} ${stepStyles.panel}`}
+      className={stepStyles.panel}
       aria-labelledby="cover-title"
     >
-      <div className={`${styles.panelHeading} ${stepStyles.coverPanelHeading}`}>
+      <div className={stepStyles.coverPanelHeading}>
         <div>
-          <p className={styles.eyebrow}>Step 2 of 4</p>
-          <h2 id="cover-title">Great! Now add a cover</h2>
+          <p className={stepStyles.eyebrow}>Step 2 of 4</p>
+          <h2 id="cover-title">Great! now add a loving message for the receiver</h2>
         </div>
       </div>
 
       <div className={stepStyles.coverLayout}>
         <div className={stepStyles.coverControls}>
+          <div className={stepStyles.coverMessageSection}>
+            <h3>Add a message</h3>
+            <DedicationFields {...{ name, dedication, setDedication, sender, setSender }} compact />
+          </div>
           <fieldset className={stepStyles.coverOptionGroup}>
             <legend>Choose colour</legend>
             <div className={stepStyles.coverColorOptions}>

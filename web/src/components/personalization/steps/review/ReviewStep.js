@@ -37,8 +37,9 @@ export default function ReviewStep({
   isGeneratingPdf,
   pdfError,
   onDownloadPdf,
+  view,
 }) {
-  const [activeMobilePanel, setActiveMobilePanel] = useState("details");
+  const [activeMobilePanel, setActiveMobilePanel] = useState(view);
   const previewPageCount = Math.min(PREVIEW_PAGE_COUNT, book.storyPages.length);
   const previewCharacterNames = book.characters
     .slice(0, visibleCharacterCount)
@@ -99,25 +100,12 @@ export default function ReviewStep({
     );
   }
 
-  function renderAddToCartButton() {
-    return (
-      <button
-        type="button"
-        className={`${styles.primaryButton} ${stepStyles.orderCartButton}`}
-        disabled
-      >
-        <Icon name="cart" size="sm" />
-        <span>Add to cart</span>
-      </button>
-    );
-  }
-
   return (
     <section
-      className={`${styles.panel} ${stepStyles.panel}`}
+      className={stepStyles.panel}
       aria-labelledby="order-title"
     >
-      <div
+      {view === "both" ? <div
         className={stepStyles.orderViewTabs}
         role="group"
         aria-label="Review view"
@@ -142,22 +130,26 @@ export default function ReviewStep({
         >
           Story preview
         </button>
-      </div>
+      </div> : null}
 
       <div
-        className={stepStyles.orderColumns}
+        className={`${stepStyles.orderColumns} ${
+          view === "details" ? stepStyles.orderDetailsOnly : stepStyles.orderStoryOnly
+        }`}
         data-active-view={activeMobilePanel}
       >
         <div className={stepStyles.orderDetailsColumn}>
           <div
-            className={`${styles.panelHeading} ${stepStyles.orderPanelHeading}`}
+            className={stepStyles.orderPanelHeading}
           >
             <div>
-              <p className={`${styles.eyebrow} ${stepStyles.orderEyebrow}`}>
-                Step 4 of 4
+              <p className={stepStyles.orderEyebrow}>
+                Step {view === "details" ? 3 : 4} of 4
               </p>
               <h2 id="order-title">{coverTitle}</h2>
-              <p className={stepStyles.orderSubheading}>Preview &amp; order</p>
+              <p className={stepStyles.orderSubheading}>
+                {view === "details" ? "Review details" : "Story preview"}
+              </p>
             </div>
           </div>
           <section
@@ -250,7 +242,7 @@ export default function ReviewStep({
                 type="button"
                 className={stepStyles.editButton}
                 aria-label="Edit message"
-                onClick={() => onEditStep(2)}
+                onClick={() => onEditStep(1)}
               >
                 <Icon name="pencil" size="sm" />
                 <span>Edit</span>
@@ -356,22 +348,13 @@ export default function ReviewStep({
               })}
             </fieldset>
           </section>
+          {view === "details" ? (
+            <div className={stepStyles.orderDetailsSummary}>
+              {renderOrderPriceSummary()}
+            </div>
+          ) : null}
         </div>
         <div className={stepStyles.orderBookColumn}>
-          <div className={stepStyles.orderSummaryBar}>
-            {renderOrderPriceSummary()}
-            <div className={stepStyles.orderActions}>
-              <button
-                type="button"
-                className={styles.secondaryButton}
-                onClick={onDownloadPdf}
-                disabled={isGeneratingPdf}
-              >
-                {isGeneratingPdf ? "Preparing PDF…" : "Download PDF"}
-              </button>
-              {renderAddToCartButton()}
-            </div>
-          </div>
           {pdfError ? (
             <p className={styles.errorText} role="alert">
               {pdfError}
@@ -379,11 +362,8 @@ export default function ReviewStep({
           ) : null}
           <section
             className={stepStyles.orderReader}
-            aria-labelledby="story-preview-title"
+            aria-label="Story preview"
           >
-            <div className={stepStyles.orderReaderHeading}>
-              <h3 id="story-preview-title">Story preview</h3>
-            </div>
             <div
               className={stepStyles.orderPages}
               role="group"
@@ -509,10 +489,6 @@ export default function ReviewStep({
             </div>
           </section>
         </div>
-      </div>
-      <div className={stepStyles.mobileOrderSummary}>
-        {renderOrderPriceSummary()}
-        {renderAddToCartButton()}
       </div>
     </section>
   );

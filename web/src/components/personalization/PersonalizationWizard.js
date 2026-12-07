@@ -12,14 +12,13 @@ import styles from "./PersonalizationWizard.module.css";
 import CharacterStep from "./steps/character/CharacterStep";
 import { getInitialCharacterGender } from "./steps/character/genderOptions";
 import CoverStep from "./steps/cover/CoverStep";
-import DedicationStep from "./steps/dedication/DedicationStep";
 import ReviewStep from "./steps/review/ReviewStep";
 import { BOOK_FORMATS, COVER_COLORS } from "./steps/cover/options";
 
 const STEPS = [
   { id: "character", label: "Build your character" },
-  { id: "cover", label: "Choose your cover" },
-  { id: "dedication", label: "Add your message" },
+  { id: "cover", label: "Add message & Cover" },
+  { id: "review-details", label: "Review details" },
   { id: "review", label: "Preview & order" },
 ];
 
@@ -206,13 +205,6 @@ export default function PersonalizationWizard({ book }) {
           setCoverCharacterId={setCoverCharacterId}
           coverCharacterName={coverCharacterName}
           coverPortraitPath={coverPortraitPath}
-        />
-      );
-    }
-
-    if (step === 2) {
-      return (
-        <DedicationStep
           name={name}
           dedication={dedication}
           setDedication={setDedication}
@@ -244,37 +236,13 @@ export default function PersonalizationWizard({ book }) {
         isGeneratingPdf={isGeneratingPdf}
         pdfError={pdfError}
         onDownloadPdf={downloadPdf}
+        view={step === 2 ? "details" : "story"}
       />
     );
   }
 
-  const pageStepClass =
-    step === 0
-      ? styles.characterPage
-      : step === 1
-        ? styles.coverPage
-        : step === 2
-          ? styles.messagePage
-          : styles.orderPage;
-  const contentClass =
-    step === 0
-      ? styles.characterContent
-      : step === 1
-        ? styles.coverContent
-        : step === 2
-          ? styles.messageContent
-          : styles.content;
-  const mainColumnClass =
-    step === 0
-      ? styles.characterMainColumn
-      : step === 1
-        ? styles.coverMainColumn
-        : step === 2
-          ? styles.messageMainColumn
-          : styles.mainColumn;
-
   return (
-    <div className={`${styles.page} ${pageStepClass}`}>
+    <div className={styles.page}>
       <div className={styles.container}>
         <header className={styles.header}>
           <div>
@@ -289,31 +257,52 @@ export default function PersonalizationWizard({ book }) {
           </Link>
         </header>
 
-        <ol className={styles.stepper} aria-label="Personalization steps">
+        <ol
+          className={styles.stepper}
+          data-step={step + 1}
+          aria-label="Personalization steps"
+        >
           {STEPS.map((item, index) => (
             <li
               key={item.id}
               className={`${styles.step} ${step === index ? styles.stepCurrent : ""}`}
               aria-current={step === index ? "step" : undefined}
             >
-              <span className={styles.stepNumber}>{index + 1}</span>
+              <span
+                className={`${styles.stepNumber} ${
+                  step > index ? styles.stepCompleteNumber : ""
+                }`}
+              >
+                {step > index ? (
+                  <span className={styles.stepCheckmark}>✓</span>
+                ) : (
+                  index + 1
+                )}
+              </span>
               <span className={styles.stepLabel}>{item.label}</span>
             </li>
           ))}
         </ol>
-        <div className={contentClass}>
-          <div className={mainColumnClass}>
+        <div className={styles.content}>
+          <div
+            className={`${styles.mainColumn} ${
+              step > 0 ? styles.scrollableMainColumn : ""
+            }`}
+          >
             {renderStepContent()}
-            {step < STEPS.length - 1 ? (
-              <div className={styles.navigation}>
+            <div className={styles.navigation}>
+              {step > 0 ? (
                 <button
                   type="button"
                   className={styles.secondaryButton}
                   onClick={goBack}
-                  disabled={step === 0}
                 >
                   Back
                 </button>
+              ) : (
+                <span aria-hidden="true" />
+              )}
+              {step < STEPS.length - 1 ? (
                 <button
                   type="button"
                   className={styles.primaryButton}
@@ -321,8 +310,13 @@ export default function PersonalizationWizard({ book }) {
                 >
                   Save & Next
                 </button>
-              </div>
-            ) : null}
+              ) : (
+                <button type="button" className={styles.primaryButton} disabled>
+                  <Icon name="cart" size="sm" />
+                  Add to cart
+                </button>
+              )}
+            </div>
           </div>
         </div>
       </div>

@@ -4,6 +4,10 @@
   padding: clamp(var(--space-4), 2vw, var(--space-6));
 }
 
+.eyebrow { margin-bottom: var(--space-2); color: var(--color-p103); font-size: var(--text-p3); font-weight: var(--weight-semibold); letter-spacing: var(--tracking-wide); text-transform: uppercase; }
+.coverPanelHeading { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4); margin-bottom: var(--space-6); }
+.coverPanelHeading h2 { margin-bottom: 0; font-family: var(--font-body); font-size: var(--text-xl); }
+
 .coverPanelHeading.coverPanelHeading {
   margin-bottom: var(--space-3);
 }
@@ -25,8 +29,7 @@
   display: grid;
   align-content: start;
   gap: var(--space-3);
-  margin-inline-start: clamp(var(--space-6), 2.5vw, var(--space-8));
-  margin-inline-end: var(--space-4);
+  margin-inline: 0;
 }
 
 .coverOptionGroup {
@@ -239,6 +242,9 @@
   color: var(--color-text-muted);
   font-size: var(--text-p3);
 }
+
+.coverMessageSection { padding-top: var(--space-4); border-top: var(--border-width) solid var(--color-border); }
+.coverMessageSection h3 { margin-bottom: var(--space-3); font-family: var(--font-body); font-size: var(--text-p1); }
 
 @media (max-width: 39.999em) {
   .panel {

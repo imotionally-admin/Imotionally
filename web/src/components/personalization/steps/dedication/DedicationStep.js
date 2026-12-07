@@ -3,30 +3,16 @@
 import styles from "../../PersonalizationWizard.module.css";
 import stepStyles from "./DedicationStep.module.css";
 
-export default function DedicationStep({
+export function DedicationFields({
   name,
   dedication,
   setDedication,
   sender,
   setSender,
+  compact = false,
 }) {
   return (
-    <section
-      className={`${styles.panel} ${stepStyles.panel}`}
-      aria-labelledby="dedication-title"
-    >
-      <div
-        className={`${styles.panelHeading} ${stepStyles.messagePanelHeading}`}
-      >
-        <div>
-          <p className={styles.eyebrow}>Step 3 of 4</p>
-          <h2 id="dedication-title">
-            Looks great! Now write a loving message for the reader
-          </h2>
-        </div>
-      </div>
-
-      <div className={stepStyles.messageFields}>
+      <div className={`${stepStyles.messageFields} ${compact ? stepStyles.messageFieldsCompact : ""}`}>
         <label className={styles.fieldLabel} htmlFor="dedication">
           Your message
         </label>
@@ -68,6 +54,9 @@ export default function DedicationStep({
           </span>
         </div>
       </div>
-    </section>
   );
+}
+
+export default function DedicationStep(props) {
+  return <DedicationFields {...props} />;
 }
