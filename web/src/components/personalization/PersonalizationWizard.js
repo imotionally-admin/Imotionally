@@ -3,23 +3,20 @@
 import Link from "next/link";
 import { useState } from "react";
 import {
-  getCharacterPortraitPath,
   renderNameTokens,
   validateRecipientName,
 } from "@/lib/personalization/render";
 import Icon from "@/components/ui/Icon";
 import styles from "./PersonalizationWizard.module.css";
 import CharacterStep from "./steps/character/CharacterStep";
-import { getInitialCharacterGender } from "./steps/character/genderOptions";
 import CoverStep from "./steps/cover/CoverStep";
 import ReviewStep from "./steps/review/ReviewStep";
 import { BOOK_FORMATS, COVER_COLORS } from "./steps/cover/options";
 
 const STEPS = [
   { id: "character", label: "Build your character" },
-  { id: "cover", label: "Add message & Cover" },
-  { id: "review-details", label: "Review details" },
-  { id: "review", label: "Preview & order" },
+  { id: "cover", label: "Add Cover & Message" },
+  { id: "review", label: "Preview & Order" },
 ];
 
 export default function PersonalizationWizard({ book }) {
@@ -30,7 +27,11 @@ export default function PersonalizationWizard({ book }) {
       COVER_COLORS.find((option) => option.color === book.cover.color)?.id ??
       COVER_COLORS[0].id,
   );
-  const [bookFormatId, setBookFormatId] = useState(BOOK_FORMATS[0].id);
+  const [bookFormatId, setBookFormatId] = useState(
+    () =>
+      BOOK_FORMATS.find((option) => option.id === "soft-cover")?.id ??
+      BOOK_FORMATS[0].id,
+  );
   const [coverCharacterId, setCoverCharacterId] = useState(character.id);
   const [characterDetails, setCharacterDetails] = useState(() =>
     Object.fromEntries(
@@ -38,22 +39,21 @@ export default function PersonalizationWizard({ book }) {
         item.id,
         {
           name: "",
-          skinTone: item.skinTones[0].id,
-          hairColour: item.hairColours[0].id,
-          hairStyle: item.hairStyles[0].id,
-          gender: getInitialCharacterGender(item),
+          skinTone: "",
+          hairColour: "",
+          hairStyle: "",
+          gender: "",
         },
       ]),
     ),
   );
-  const [visibleCharacterCount, setVisibleCharacterCount] = useState(1);
-  const [openCharacterIndex, setOpenCharacterIndex] = useState(0);
+  const [openCharacterIndex, setOpenCharacterIndex] = useState(null);
   const [dedication, setDedication] = useState("");
   const [sender, setSender] = useState("");
   const [quantityMode, setQuantityMode] = useState("single");
   const [quantity, setQuantity] = useState(1);
   const [artworkDimensionsByPage, setArtworkDimensionsByPage] = useState({});
-  const [showNameError, setShowNameError] = useState(false);
+  const [showValidationErrors, setShowValidationErrors] = useState(false);
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
   const [pdfError, setPdfError] = useState("");
 
@@ -68,29 +68,7 @@ export default function PersonalizationWizard({ book }) {
     book.characters.find((item) => item.id === coverCharacterId) ?? character;
   const coverCharacterDetails = characterDetails[coverCharacter.id];
   const coverCharacterName = coverCharacterDetails.name.trim() || "Your name";
-  const coverSelection = {
-    skinTone: coverCharacterDetails.skinTone,
-    hairColour: coverCharacterDetails.hairColour,
-    hairStyle: coverCharacterDetails.hairStyle,
-  };
-  const coverPreviewBook =
-    coverCharacter.id === character.id
-      ? book
-      : {
-          ...book,
-          characters: [
-            coverCharacter,
-            ...book.characters.filter((item) => item.id !== coverCharacter.id),
-          ],
-        };
-  const coverPortraitPath = getCharacterPortraitPath(
-    coverPreviewBook,
-    coverSelection,
-  );
-  const availableCoverCharacters = book.characters.slice(
-    0,
-    visibleCharacterCount,
-  );
+  const availableCoverCharacters = book.characters;
   const coverTitleTemplate = book.titleTemplate.replace(
     /\{\{c\d+\.name\}\}/,
     `{{${coverCharacter.id}.name}}`,
@@ -125,14 +103,19 @@ export default function PersonalizationWizard({ book }) {
 
   function continueFlow() {
     if (step === 0) {
-      const invalidCharacterIndex = book.characters
-        .slice(0, visibleCharacterCount)
-        .findIndex((item) =>
-          validateRecipientName(characterDetails[item.id].name, item.nameField),
+      const invalidCharacterIndex = book.characters.findIndex((item) => {
+        const details = characterDetails[item.id];
+        return (
+          validateRecipientName(details.name, item.nameField) ||
+          (item.gender !== "none" && !details.gender) ||
+          !details.skinTone ||
+          !details.hairStyle ||
+          !details.hairColour
         );
+      });
 
       if (invalidCharacterIndex !== -1) {
-        setShowNameError(true);
+        setShowValidationErrors(true);
         setOpenCharacterIndex(invalidCharacterIndex);
         return;
       }
@@ -177,15 +160,11 @@ export default function PersonalizationWizard({ book }) {
         <CharacterStep
           book={book}
           characterDetails={characterDetails}
-          visibleCharacterCount={visibleCharacterCount}
-          setVisibleCharacterCount={setVisibleCharacterCount}
           openCharacterIndex={openCharacterIndex}
           setOpenCharacterIndex={setOpenCharacterIndex}
-          showNameError={showNameError}
-          setShowNameError={setShowNameError}
+          showValidationErrors={showValidationErrors}
+          setShowValidationErrors={setShowValidationErrors}
           updateCharacterDetail={updateCharacterDetail}
-          nameIsValid={nameIsValid}
-          title={title}
         />
       );
     }
@@ -203,8 +182,6 @@ export default function PersonalizationWizard({ book }) {
           characterDetails={characterDetails}
           coverCharacterId={coverCharacterId}
           setCoverCharacterId={setCoverCharacterId}
-          coverCharacterName={coverCharacterName}
-          coverPortraitPath={coverPortraitPath}
           name={name}
           dedication={dedication}
           setDedication={setDedication}
@@ -220,7 +197,7 @@ export default function PersonalizationWizard({ book }) {
         coverTitle={coverTitle}
         selection={selection}
         characterDetails={characterDetails}
-        visibleCharacterCount={visibleCharacterCount}
+        visibleCharacterCount={book.characters.length}
         coverCharacterName={coverCharacterName}
         selectedCoverColor={selectedCoverColor}
         selectedBookFormat={selectedBookFormat}
@@ -236,7 +213,6 @@ export default function PersonalizationWizard({ book }) {
         isGeneratingPdf={isGeneratingPdf}
         pdfError={pdfError}
         onDownloadPdf={downloadPdf}
-        view={step === 2 ? "details" : "story"}
       />
     );
   }
@@ -265,13 +241,12 @@ export default function PersonalizationWizard({ book }) {
           {STEPS.map((item, index) => (
             <li
               key={item.id}
-              className={`${styles.step} ${step === index ? styles.stepCurrent : ""}`}
+              className={`${styles.step} ${step === index ? styles.stepCurrent : ""} ${step > index ? styles.stepComplete : ""}`}
               aria-current={step === index ? "step" : undefined}
             >
               <span
-                className={`${styles.stepNumber} ${
-                  step > index ? styles.stepCompleteNumber : ""
-                }`}
+                className={`${styles.stepNumber} ${step > index ? styles.stepCompleteNumber : ""
+                  }`}
               >
                 {step > index ? (
                   <span className={styles.stepCheckmark}>✓</span>
@@ -284,11 +259,7 @@ export default function PersonalizationWizard({ book }) {
           ))}
         </ol>
         <div className={styles.content}>
-          <div
-            className={`${styles.mainColumn} ${
-              step > 0 ? styles.scrollableMainColumn : ""
-            }`}
-          >
+          <div className={styles.mainColumn}>
             {renderStepContent()}
             <div className={styles.navigation}>
               {step > 0 ? (
