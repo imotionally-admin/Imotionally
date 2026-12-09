@@ -11,22 +11,13 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--space-4);
-  margin-bottom: var(--space-6);
-}
-
-.coverPanelHeading h2 {
-  margin-bottom: 0;
-  font-family: var(--font-body);
-  font-size: var(--text-xl);
-}
-
-.coverPanelHeading.coverPanelHeading {
   margin-bottom: var(--space-5);
 }
 
-.coverPanelHeading.coverPanelHeading h2 {
+.coverPanelHeading h2 {
   margin: 0;
   padding: 0;
+  font-family: var(--font-body);
   font-size: var(--text-xl);
 }
 
@@ -34,7 +25,7 @@
   display: grid;
   min-height: 0;
   flex: 1;
-  grid-template-columns: minmax(0, 6.5fr) minmax(0, 3.5fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: stretch;
   gap: var(--space-4);
   overflow: hidden;
@@ -63,6 +54,7 @@
   color: var(--color-heading);
   font-size: var(--text-p3);
   font-weight: var(--weight-semibold);
+  line-height: var(--leading-normal);
 }
 
 .coverColorOptions,
@@ -193,6 +185,7 @@
 
 .coverCharacterOption {
   min-height: 2rem;
+  padding: var(--space-1) var(--space-3);
   font-size: var(--text-p3);
 }
 
@@ -243,16 +236,20 @@
 .coverPreviewCanvas {
   position: relative;
   width: 100%;
-  aspect-ratio: 2 / 1;
+  aspect-ratio: 1 / 1;
   overflow: hidden;
   border: var(--border-width-thick) solid var(--color-p103);
   border-radius: var(--radius-sm);
 }
 
 .coverPreviewCanvas img {
-  object-fit: contain;
+  object-fit: cover;
   object-position: center;
   background: var(--color-a101);
+}
+
+.coverZoomButton {
+  display: none;
 }
 
 .coverPreviewBack img {
@@ -296,29 +293,10 @@
   padding-top: 0;
 }
 
-.coverMessageSection h3 {
-  margin-bottom: var(--space-1);
-  font-family: var(--font-body);
-  font-size: var(--text-p2);
-}
-
 .messageFields {
   display: grid;
   width: min(100%, 26.5rem);
   gap: var(--cover-control-gap);
-}
-
-.fieldLabel {
-  margin: 0;
-  color: var(--color-heading);
-  font-size: var(--text-p3);
-  font-weight: var(--weight-semibold);
-}
-
-.coverOptionGroup legend,
-.fieldLabel {
-  font-size: var(--text-p3);
-  line-height: var(--leading-normal);
 }
 
 .messageTextareaGroup,
@@ -327,12 +305,17 @@
   padding-bottom: 0.25rem;
 }
 
-.messageFloatingLabel {
+.messageFloatingLabel,
+.senderFloatingLabel {
   display: block;
   margin-bottom: var(--cover-control-gap);
   color: var(--color-heading);
   font-size: var(--text-p3);
   font-weight: var(--weight-semibold);
+}
+
+.senderFloatingLabel {
+  margin-bottom: var(--space-1);
 }
 
 .messageTextarea,
@@ -347,18 +330,10 @@
 }
 
 .messageTextarea {
-  min-height: 5rem;
-  max-height: 5rem;
-  padding: 1.25rem var(--space-3) 1.5rem;
+  min-height: clamp(5.5rem, 13vh, 8.5rem);
+  max-height: clamp(5.5rem, 13vh, 8.5rem);
+  padding: var(--space-3) var(--space-3) 1.5rem;
   resize: none;
-}
-
-.senderFloatingLabel {
-  display: block;
-  margin-bottom: var(--space-1);
-  color: var(--color-heading);
-  font-size: var(--text-p3);
-  font-weight: var(--weight-semibold);
 }
 
 .messageSenderInput {
@@ -373,7 +348,18 @@
   box-shadow: inset 0 0 0 var(--focus-ring-width) var(--color-focus);
 }
 
-.messageInputFooter,
+.messageInputFooter {
+  position: absolute;
+  right: 0;
+  bottom: var(--space-1);
+  display: flex;
+  justify-content: flex-end;
+  margin: 0;
+  padding: 0 var(--space-1);
+  background: var(--color-white);
+  pointer-events: none;
+}
+
 .messageSenderCount {
   position: absolute;
   right: 0;
@@ -383,190 +369,185 @@
   margin: 0;
   padding: 0 var(--space-1);
   background: var(--color-white);
-}
-
-.characterCount,
-.messageSenderCount {
   color: var(--color-text-muted);
   font-size: var(--text-xs);
   white-space: nowrap;
 }
 
-.mobileCoverTabs {
-  display: none;
+.characterCount {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  white-space: nowrap;
 }
 
+.zoomModalBody {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.zoomModalCanvas {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  border: var(--border-width-thick) solid var(--color-p103);
+  border-radius: var(--radius-sm);
+  background: var(--color-a101);
+}
+
+.zoomModalCanvas img {
+  object-fit: cover;
+}
+
+.zoomModalMeta {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-p3);
+  text-align: center;
+}
+
+.zoomModalMeta strong {
+  color: var(--color-heading);
+}
 
 @media (max-width: 63.999em) {
   .bookFormatTooltip {
     display: none;
   }
 
-  .mobileCoverTabs {
-    display: flex;
-    gap: var(--space-2);
-    margin-bottom: var(--space-3);
-  }
-
-  .mobileCoverTabs button {
-    min-height: 2.5rem;
-    flex: 1;
-    padding-inline: var(--space-3);
-    border: var(--border-width) solid var(--color-border);
-    border-radius: var(--radius-sm);
-    color: var(--color-text-muted);
-    font: inherit;
-    font-size: var(--text-p3);
-    font-weight: var(--weight-semibold);
-  }
-
-  .mobileCoverTabs .mobileCoverTabActive {
-    border-color: var(--color-action);
-    background: var(--color-action);
-    color: var(--color-on-action);
-  }
-
   .panel {
-    overflow-x: hidden;
-    overflow-y: hidden;
-    padding: clamp(var(--space-2), 2vw, var(--space-3));
-  }
-
-  .coverPanelHeading.coverPanelHeading {
-    margin-bottom: var(--space-3);
-  }
-
-  .coverLayout {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-3);
-    overflow: hidden;
-  }
-
-  .coverLayout[data-mobile-view="preview"] .coverControls,
-  .coverLayout[data-mobile-view="style"] .coverPreview {
-    display: none;
-  }
-
-  .coverLayout[data-mobile-view="preview"] .coverPreview,
-  .coverLayout[data-mobile-view="style"] .coverControls {
-    height: 100%;
-    min-height: 0;
-  }
-
-  .coverLayout[data-mobile-view="preview"] .coverPreview {
     overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior: contain;
+    padding: clamp(var(--space-2), 2vw, var(--space-3));
+    scrollbar-width: none;
+    -ms-overflow-style: none;
   }
 
-  .coverLayout[data-mobile-view="style"] .coverControls {
-    overflow: hidden;
+  .panel::-webkit-scrollbar {
+    display: none;
   }
 
-  .coverControls {
-    --cover-control-gap: clamp(0.25rem, 1vw, 0.5rem);
-    gap: var(--cover-control-gap);
-    padding-inline-start: 0;
-    margin-inline: 0;
+  .coverPanelHeading {
+    margin-bottom: var(--space-3);
   }
 
-  .coverOptionGroup legend {
-    margin-bottom: var(--cover-control-gap);
+  .coverPanelHeading h2 {
+    font-size: clamp(1rem, 4.2vw, 1.25rem);
+    line-height: 1.25;
   }
 
-  .bookFormatOption {
-    min-height: clamp(3rem, 9vw, 3.5rem);
-    padding: var(--space-1);
-  }
-
-  .bookFormatOptions {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .coverColorOption {
-    width: clamp(2.25rem, 9vw, 2.75rem);
-    height: clamp(2.25rem, 9vw, 2.75rem);
-    flex-basis: clamp(2.25rem, 9vw, 2.75rem);
-  }
-
-  .bookFormatDetails>span,
-  .bookFormatOption strong {
-    font-size: clamp(0.625rem, 3vw, var(--text-xs));
+  .coverLayout {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: column;
+    gap: var(--space-4);
+    overflow: visible;
   }
 
   .coverPreview {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     align-content: start;
-    gap: var(--space-2);
+    gap: var(--space-3);
+    overflow: visible;
     padding-inline-end: 0;
-    overflow-x: hidden;
-    overflow-y: auto;
-    scrollbar-width: thin;
+  }
+
+  .dedicationPreviewItem {
+    display: none;
   }
 
   .coverPreviewCanvas {
-    aspect-ratio: 2 / 1;
+    aspect-ratio: 1 / 1;
   }
 
-  .coverCharacterOption {
-    min-height: 2rem;
+  .coverZoomButton {
+    position: absolute;
+    top: var(--space-1);
+    right: var(--space-1);
+    z-index: 2;
+    display: grid;
+    width: 1.75rem;
+    height: 1.75rem;
+    place-items: center;
+    border: var(--border-width) solid var(--color-border);
+    border-radius: 50%;
+    background: rgb(255 255 255 / 92%);
+    box-shadow: var(--shadow-sm);
+    color: var(--color-heading);
   }
 
   .coverPreviewItem figcaption {
     font-size: var(--text-xs);
   }
 
-  .dedicationPreview {
-    gap: var(--space-1);
-    padding: var(--space-2);
+  .coverControls {
+    --cover-control-gap: var(--space-2);
+    gap: var(--space-4);
+    overflow: visible;
+    padding-inline-start: 0;
   }
 
-  .dedicationPreview p:first-child {
-    font-size: var(--text-xs);
+  .coverCharacterOptions {
+    flex-direction: column;
+    gap: var(--space-2);
   }
 
-  .dedicationPreview p:nth-child(2) {
-    display: none;
+  .coverCharacterOption {
+    width: 100%;
+    min-height: 2.75rem;
+    flex-direction: row-reverse;
+    justify-content: space-between;
+    padding: var(--space-2) var(--space-4);
+    border-radius: 999rem;
+    font-size: var(--text-p2);
   }
 
-  .coverMessageSection {
-    padding-top: var(--space-4);
+  .coverColorOption {
+    width: clamp(2.5rem, 10vw, 2.75rem);
+    height: clamp(2.5rem, 10vw, 2.75rem);
+    flex-basis: clamp(2.5rem, 10vw, 2.75rem);
+  }
+
+  .bookFormatOptions {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .bookFormatOption {
+    min-height: clamp(3.25rem, 10vw, 3.75rem);
+    padding: var(--space-1);
+  }
+
+  .bookFormatDetails>span,
+  .bookFormatOption strong {
+    font-size: clamp(0.75rem, 3vw, var(--text-p3));
   }
 
   .messageFields {
     width: 100%;
-    gap: var(--space-4);
   }
 
   .messageTextarea {
-    min-height: clamp(3.25rem, 10vh, 4rem);
-    max-height: clamp(3.25rem, 10vh, 4rem);
+    min-height: 9.5rem;
+    max-height: none;
+    padding: var(--space-3) var(--space-3) 1.5rem;
+    resize: vertical;
+  }
+
+  .messageInputFooter {
+    right: 1.25rem;
+  }
+
+  .messageSenderRow {
+    padding-bottom: var(--space-2);
   }
 
   .messageSenderInput {
-    min-height: 2.5rem;
+    padding: 0.75rem 4.5rem 0.75rem var(--space-3);
   }
 
-  .messageFloatingLabel {
-    position: absolute;
-    top: -0.55rem;
-    left: var(--space-2);
-    z-index: 1;
-    margin: 0;
-    padding-inline: 0.25rem;
-    background: var(--color-white);
-    font-size: var(--text-p3);
-  }
-
-  .senderFloatingLabel {
-    position: absolute;
-    top: -0.55rem;
-    left: var(--space-2);
-    z-index: 1;
-    margin: 0;
-    padding-inline: 0.25rem;
-    background: var(--color-white);
-    font-size: var(--text-p3);
+  .messageSenderCount {
+    bottom: var(--space-2);
   }
 }
 
@@ -575,91 +556,5 @@
     width: 2.75rem;
     height: 2.75rem;
     flex-basis: 2.75rem;
-  }
-
-}
-
-@media (max-width: 63.999em) {
-  .coverPanelHeading.coverPanelHeading {
-    margin-bottom: clamp(0.5rem, 1.5vw, 0.75rem);
-  }
-
-  .coverPanelHeading h2 {
-    font-size: clamp(1.125rem, 4.5vw, 1.375rem);
-    line-height: 1.15;
-  }
-
-  .mobileCoverTabs {
-    margin-bottom: clamp(0.5rem, 1.5vw, 0.75rem);
-  }
-
-  .mobileCoverTabs button {
-    min-height: 2.375rem;
-  }
-
-  .coverControls {
-    gap: clamp(0.25rem, 1vw, 0.5rem);
-  }
-
-  .coverCharacterOption {
-    min-height: clamp(1.75rem, 6vw, 2rem);
-  }
-
-  .bookFormatOption {
-    min-height: clamp(2.75rem, 8vw, 3rem);
-  }
-
-  .messageTextarea {
-    min-height: clamp(3.5rem, 9vh, 4rem);
-    max-height: clamp(3.5rem, 9vh, 4rem);
-    padding-top: 1.25rem;
-  }
-
-  .messageSenderInput {
-    height: 2.25rem;
-    min-height: 2.25rem;
-  }
-}
-
-@media (max-width: 63.999em) and (max-height: 46rem) {
-  .coverPanelHeading h2 {
-    font-size: var(--text-lg);
-  }
-
-  .mobileCoverTabs {
-    margin-bottom: var(--space-2);
-  }
-
-  .mobileCoverTabs button {
-    min-height: 2.25rem;
-  }
-
-  .coverControls {
-    gap: 0.25rem;
-  }
-
-  .coverOptionGroup legend,
-  .fieldLabel {
-    font-size: var(--text-p3);
-  }
-
-  .coverColorOption {
-    width: 2rem;
-    height: 2rem;
-    flex-basis: 2rem;
-  }
-
-  .bookFormatOption {
-    min-height: 2.75rem;
-  }
-
-  .messageTextarea {
-    min-height: 3rem;
-    max-height: 3rem;
-  }
-
-  .messageSenderInput {
-    height: 2rem;
-    min-height: 2rem;
   }
 }

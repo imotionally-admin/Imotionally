@@ -2,6 +2,8 @@
 
 import Image from "next/image";
 import { useState } from "react";
+import Icon from "@/components/ui/Icon";
+import Modal from "@/components/ui/Modal";
 import { formatPrice } from "@/utils/formatPrice";
 import stepStyles from "./CoverStep.module.css";
 
@@ -22,8 +24,13 @@ export default function CoverStep({
   sender,
   setSender,
 }) {
-  const [mobileView, setMobileView] = useState("style");
   const [formatTooltip, setFormatTooltip] = useState(null);
+  const [zoomedCover, setZoomedCover] = useState(null);
+
+  const selectedCoverColor =
+    coverColors.find((option) => option.id === coverColorId) ?? coverColors[0];
+  const coverCharacterName =
+    characterDetails[coverCharacterId]?.name.trim() || "Your character";
 
   return (
     <section
@@ -32,50 +39,69 @@ export default function CoverStep({
     >
       <div className={stepStyles.coverPanelHeading}>
         <div>
-          <h2 id="cover-title">Great! now add a loving message & customize cover</h2>
+          <h2 id="cover-title">
+            Select cover options &amp; a dedication message for the recipient
+          </h2>
         </div>
       </div>
 
-      <div className={stepStyles.mobileCoverTabs} role="tablist" aria-label="Cover step view">
-        <button type="button" role="tab" aria-selected={mobileView === "preview"} className={mobileView === "preview" ? stepStyles.mobileCoverTabActive : ""} onClick={() => setMobileView("preview")}>
-          Cover preview
-        </button>
-        <button type="button" role="tab" aria-selected={mobileView === "style"} className={mobileView === "style" ? stepStyles.mobileCoverTabActive : ""} onClick={() => setMobileView("style")}>
-          Add cover style
-        </button>
-      </div>
-
-      <div className={stepStyles.coverLayout} data-mobile-view={mobileView}>
+      <div className={stepStyles.coverLayout}>
         <aside
           className={stepStyles.coverPreview}
           aria-label="Book previews"
         >
-          <figure className={stepStyles.coverPreviewItem}>
-            <div className={stepStyles.coverPreviewCanvas}>
-              <Image
-                src="/CoverBook.jpg"
-                alt=""
-                fill
-                sizes="(max-width: 40em) 100vw, 45vw"
-              />
-            </div>
-            <figcaption>Front cover</figcaption>
-          </figure>
           <figure
             className={`${stepStyles.coverPreviewItem} ${stepStyles.coverPreviewBack}`}
           >
-            <div className={stepStyles.coverPreviewCanvas}>
+            <div
+              className={stepStyles.coverPreviewCanvas}
+              style={{ borderColor: selectedCoverColor.color }}
+            >
               <Image
                 src="/CoverBook.jpg"
-                alt=""
+                alt={`Back cover preview in ${selectedCoverColor.label}`}
                 fill
-                sizes="(max-width: 40em) 100vw, 45vw"
+                sizes="(max-width: 63.999em) 48vw, 45vw"
               />
+              <button
+                type="button"
+                className={stepStyles.coverZoomButton}
+                aria-label="Enlarge back cover preview"
+                onClick={() => setZoomedCover("back")}
+              >
+                <Icon name="search" size="sm" />
+              </button>
             </div>
-            <figcaption>Back cover</figcaption>
+            <figcaption>Back</figcaption>
           </figure>
           <figure className={stepStyles.coverPreviewItem}>
-            <div className={`${stepStyles.coverPreviewCanvas} ${stepStyles.dedicationPreview}`}>
+            <div
+              className={stepStyles.coverPreviewCanvas}
+              style={{ borderColor: selectedCoverColor.color }}
+            >
+              <Image
+                src="/CoverBook.jpg"
+                alt={`Front cover preview for ${coverCharacterName} in ${selectedCoverColor.label}`}
+                fill
+                sizes="(max-width: 63.999em) 48vw, 45vw"
+              />
+              <button
+                type="button"
+                className={stepStyles.coverZoomButton}
+                aria-label="Enlarge front cover preview"
+                onClick={() => setZoomedCover("front")}
+              >
+                <Icon name="search" size="sm" />
+              </button>
+            </div>
+            <figcaption>Front</figcaption>
+          </figure>
+          <figure
+            className={`${stepStyles.coverPreviewItem} ${stepStyles.dedicationPreviewItem}`}
+          >
+            <div
+              className={`${stepStyles.coverPreviewCanvas} ${stepStyles.dedicationPreview}`}
+            >
               <p>For {name || "your reader"}</p>
               <p>{dedication || "Your loving message will appear here."}</p>
               {sender ? <p>From, {sender}</p> : null}
@@ -86,7 +112,7 @@ export default function CoverStep({
 
         <div className={stepStyles.coverControls}>
           <fieldset className={stepStyles.coverOptionGroup}>
-            <legend>Character name on the cover</legend>
+            <legend>Character name on cover</legend>
             <div className={stepStyles.coverCharacterOptions}>
               {availableCoverCharacters.map((item, index) => {
                 const itemName =
@@ -96,10 +122,11 @@ export default function CoverStep({
                 return (
                   <label
                     key={item.id}
-                    className={`${stepStyles.coverCharacterOption} ${coverCharacterId === item.id
+                    className={`${stepStyles.coverCharacterOption} ${
+                      coverCharacterId === item.id
                         ? stepStyles.coverOptionSelected
                         : ""
-                      }`}
+                    }`}
                   >
                     <input
                       type="radio"
@@ -121,10 +148,11 @@ export default function CoverStep({
               {coverColors.map((option) => (
                 <label
                   key={option.id}
-                  className={`${stepStyles.coverColorOption} ${coverColorId === option.id
+                  className={`${stepStyles.coverColorOption} ${
+                    coverColorId === option.id
                       ? stepStyles.coverOptionSelected
                       : ""
-                    }`}
+                  }`}
                 >
                   <input
                     type="radio"
@@ -150,10 +178,11 @@ export default function CoverStep({
               {bookFormats.map((option) => (
                 <label
                   key={option.id}
-                  className={`${stepStyles.bookFormatOption} ${bookFormatId === option.id
+                  className={`${stepStyles.bookFormatOption} ${
+                    bookFormatId === option.id
                       ? stepStyles.coverOptionSelected
                       : ""
-                    }`}
+                  }`}
                   onMouseEnter={(event) =>
                     setFormatTooltip({
                       text: option.description,
@@ -165,10 +194,10 @@ export default function CoverStep({
                     setFormatTooltip((current) =>
                       current
                         ? {
-                          ...current,
-                          x: Math.min(event.clientX, window.innerWidth - 236),
-                          y: Math.min(event.clientY, window.innerHeight - 96),
-                        }
+                            ...current,
+                            x: Math.min(event.clientX, window.innerWidth - 236),
+                            y: Math.min(event.clientY, window.innerHeight - 96),
+                          }
                         : current,
                     )
                   }
@@ -202,8 +231,11 @@ export default function CoverStep({
           <div className={stepStyles.coverMessageSection}>
             <div className={stepStyles.messageFields}>
               <div className={stepStyles.messageTextareaGroup}>
-                <label className={stepStyles.messageFloatingLabel} htmlFor="dedication">
-                  Dedication message
+                <label
+                  className={stepStyles.messageFloatingLabel}
+                  htmlFor="dedication"
+                >
+                  Your message
                 </label>
                 <textarea
                   id="dedication"
@@ -211,18 +243,24 @@ export default function CoverStep({
                   value={dedication}
                   onChange={(event) => setDedication(event.target.value)}
                   maxLength={300}
-                  rows={5}
-                  placeholder={`Dear ${name}, ...`}
+                  rows={6}
+                  placeholder={`Dear ${name || "Sara"}, ...`}
                   aria-describedby="dedication-count"
                 />
                 <div className={stepStyles.messageInputFooter}>
-                  <span className={stepStyles.characterCount} id="dedication-count">
+                  <span
+                    className={stepStyles.characterCount}
+                    id="dedication-count"
+                  >
                     {dedication.length} / 300
                   </span>
                 </div>
               </div>
               <div className={stepStyles.messageSenderRow}>
-                <label className={stepStyles.senderFloatingLabel} htmlFor="sender">
+                <label
+                  className={stepStyles.senderFloatingLabel}
+                  htmlFor="sender"
+                >
                   From
                 </label>
                 <input
@@ -234,7 +272,10 @@ export default function CoverStep({
                   placeholder="Mum & Dad"
                   aria-describedby="sender-count"
                 />
-                <span className={stepStyles.messageSenderCount} id="sender-count">
+                <span
+                  className={stepStyles.messageSenderCount}
+                  id="sender-count"
+                >
                   {sender.length} / 40
                 </span>
               </div>
@@ -242,6 +283,34 @@ export default function CoverStep({
           </div>
         </div>
       </div>
+
+      <Modal
+        open={Boolean(zoomedCover)}
+        onClose={() => setZoomedCover(null)}
+        title={zoomedCover === "front" ? "Front cover" : "Back cover"}
+      >
+        <div className={stepStyles.zoomModalBody}>
+          <div
+            className={stepStyles.zoomModalCanvas}
+            style={{ borderColor: selectedCoverColor.color }}
+          >
+            <Image
+              src="/CoverBook.jpg"
+              alt={
+                zoomedCover === "front"
+                  ? `Enlarged front cover for ${coverCharacterName}`
+                  : "Enlarged back cover"
+              }
+              fill
+              sizes="(max-width: 48em) 90vw, 36rem"
+            />
+          </div>
+          <p className={stepStyles.zoomModalMeta}>
+            Name on cover: <strong>{coverCharacterName}</strong> · Colour:{" "}
+            <strong>{selectedCoverColor.label}</strong>
+          </p>
+        </div>
+      </Modal>
     </section>
   );
 }

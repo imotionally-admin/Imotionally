@@ -36,7 +36,7 @@ export default function ReviewStep({
   onEditStep,
   pdfError,
 }) {
-  const [mobileView, setMobileView] = useState("details");
+  const [mobileReviewOpen, setMobileReviewOpen] = useState(false);
   const previewPageCount = Math.min(PREVIEW_PAGE_COUNT, book.storyPages.length);
   const previewCharacterNames = book.characters
     .slice(0, visibleCharacterCount)
@@ -87,36 +87,29 @@ export default function ReviewStep({
       className={stepStyles.panel}
       aria-labelledby="order-title"
     >
-      <div
-        className={stepStyles.mobileOrderTabs}
-        role="tablist"
-        aria-label="Review step view"
-      >
+      <div className={stepStyles.mobileReviewHeader}>
         <button
           type="button"
-          role="tab"
-          aria-selected={mobileView === "preview"}
-          className={
-            mobileView === "preview" ? stepStyles.mobileOrderTabActive : ""
-          }
-          onClick={() => setMobileView("preview")}
+          className={stepStyles.mobileReviewToggle}
+          aria-expanded={mobileReviewOpen}
+          onClick={() => setMobileReviewOpen((open) => !open)}
         >
-          Book preview
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={mobileView === "details"}
-          className={
-            mobileView === "details" ? stepStyles.mobileOrderTabActive : ""
-          }
-          onClick={() => setMobileView("details")}
-        >
-          Order details
+          <span>Review your selection</span>
+          <span
+            className={`${stepStyles.mobileReviewChevron} ${
+              mobileReviewOpen ? stepStyles.mobileReviewChevronOpen : ""
+            }`}
+            aria-hidden="true"
+          >
+            <Icon name="chevron" size="sm" />
+          </span>
         </button>
       </div>
 
-      <div className={stepStyles.orderLayout} data-mobile-view={mobileView}>
+      <div
+        className={stepStyles.orderLayout}
+        data-mobile-review-open={mobileReviewOpen}
+      >
         <aside
           className={stepStyles.orderPreview}
           aria-label="Book preview"
@@ -126,6 +119,38 @@ export default function ReviewStep({
               {pdfError}
             </p>
           ) : null}
+
+          <h3 className={stepStyles.mobilePreviewHeading}>Book preview</h3>
+          <div className={stepStyles.mobileCoverSpread}>
+            <figure className={stepStyles.mobileCoverCard}>
+              <div
+                className={stepStyles.mobileCoverCanvas}
+                style={{ borderColor: selectedCoverColor.color }}
+              >
+                <Image
+                  src="/CoverBook.jpg"
+                  alt={`Back cover preview in ${selectedCoverColor.label}`}
+                  fill
+                  sizes="48vw"
+                />
+              </div>
+              <figcaption>Back cover</figcaption>
+            </figure>
+            <figure className={stepStyles.mobileCoverCard}>
+              <div
+                className={stepStyles.mobileCoverCanvas}
+                style={{ borderColor: selectedCoverColor.color }}
+              >
+                <Image
+                  src="/CoverBook.jpg"
+                  alt={`Front cover preview for ${coverCharacterName} in ${selectedCoverColor.label}`}
+                  fill
+                  sizes="48vw"
+                />
+              </div>
+              <figcaption>Front cover</figcaption>
+            </figure>
+          </div>
 
           <div
             className={stepStyles.orderPages}
@@ -323,7 +348,7 @@ export default function ReviewStep({
             </div>
             <div className={stepStyles.orderCoverChips}>
               <span className={stepStyles.orderChip}>
-                Hero: <strong>{coverCharacterName}</strong>
+                Name on cover: <strong>{coverCharacterName}</strong>
               </span>
               <span className={stepStyles.orderChip}>
                 <span
