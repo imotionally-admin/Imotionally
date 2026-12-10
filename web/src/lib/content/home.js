@@ -14,12 +14,11 @@ export const FEATURES = [
 ];
 
 export const AUDIENCES = [
-  { label: "Babies", image: picsum("audience-babies", 600, 750) },
-  { label: "Kids", image: picsum("audience-kids", 600, 750) },
-  { label: "Siblings", image: picsum("audience-siblings", 600, 750) },
-  { label: "Dad", image: picsum("audience-dad", 600, 750) },
-  { label: "Mum", image: picsum("audience-mum", 600, 750) },
-  { label: "Grandparents", image: picsum("audience-grandparents", 600, 750) },
+  { label: "Kids", image: "/audiences/kids.png" },
+  { label: "Siblings", image: "/audiences/siblings.png" },
+  { label: "Dad", image: "/audiences/dad.png" },
+  { label: "Mum", image: "/audiences/mum.png" },
+  { label: "Friends", image: "/audiences/friends.png" },
 ];
 
 export const OCCASIONS = [
