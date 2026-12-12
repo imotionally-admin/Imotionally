@@ -138,8 +138,8 @@
   flex-direction: column;
   align-items: stretch;
   gap: 0;
-  padding: var(--space-1);
-  text-align: center;
+  padding: var(--space-2) 1.75rem var(--space-2) var(--space-3);
+  text-align: left;
 }
 
 .bookFormatOption:hover,
@@ -147,14 +147,23 @@
   z-index: 2;
 }
 
+.bookFormatLabel {
+  display: flex;
+  min-width: 0;
+  width: 100%;
+  cursor: pointer;
+}
+
 .bookFormatDetails {
   display: flex;
   min-width: 0;
+  width: 100%;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
   gap: var(--space-1);
   padding: 0;
+  text-align: left;
 }
 
 .bookFormatDetails>span {
@@ -166,6 +175,23 @@
   color: var(--color-heading);
   font-size: var(--text-p3);
   white-space: nowrap;
+}
+
+.bookFormatInfoButton {
+  position: absolute;
+  top: var(--space-1);
+  right: var(--space-1);
+  display: grid;
+  width: 1.25rem;
+  height: 1.25rem;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--color-text-muted);
+}
+
+.bookFormatInfoButton:hover,
+.bookFormatInfoButton:focus-visible {
+  color: var(--color-action);
 }
 
 .bookFormatTooltip {
@@ -259,9 +285,8 @@
 .dedicationPreview {
   display: grid;
   align-content: center;
-  gap: var(--space-3);
-  padding: clamp(var(--space-4), 4vw, var(--space-7));
-  background: var(--color-a101);
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
   color: var(--color-heading);
   text-align: center;
 }
@@ -299,14 +324,12 @@
   gap: var(--cover-control-gap);
 }
 
-.messageTextareaGroup,
-.messageSenderRow {
+.messageTextareaGroup {
   position: relative;
   padding-bottom: 0.25rem;
 }
 
-.messageFloatingLabel,
-.senderFloatingLabel {
+.messageFloatingLabel {
   display: block;
   margin-bottom: var(--cover-control-gap);
   color: var(--color-heading);
@@ -314,35 +337,21 @@
   font-weight: var(--weight-semibold);
 }
 
-.senderFloatingLabel {
-  margin-bottom: var(--space-1);
-}
-
-.messageTextarea,
-.messageSenderInput {
+.messageTextarea {
   display: block;
   width: 100%;
+  min-height: clamp(5.5rem, 13vh, 8.5rem);
+  max-height: clamp(5.5rem, 13vh, 8.5rem);
   box-sizing: border-box;
+  padding: var(--space-3) var(--space-3) 1.5rem;
   border: var(--border-width) solid var(--color-border-strong);
   border-radius: var(--radius-sm);
   background: var(--color-white);
   color: var(--color-text-strong);
-}
-
-.messageTextarea {
-  min-height: clamp(5.5rem, 13vh, 8.5rem);
-  max-height: clamp(5.5rem, 13vh, 8.5rem);
-  padding: var(--space-3) var(--space-3) 1.5rem;
   resize: none;
 }
 
-.messageSenderInput {
-  min-height: var(--button-height);
-  padding: 0.75rem 4.5rem 0.5rem var(--space-3);
-}
-
-.messageTextarea:focus-visible,
-.messageSenderInput:focus-visible {
+.messageTextarea:focus-visible {
   border-color: var(--color-focus);
   outline: 0;
   box-shadow: inset 0 0 0 var(--focus-ring-width) var(--color-focus);
@@ -358,20 +367,6 @@
   padding: 0 var(--space-1);
   background: var(--color-white);
   pointer-events: none;
-}
-
-.messageSenderCount {
-  position: absolute;
-  right: 0;
-  bottom: var(--space-1);
-  display: flex;
-  justify-content: flex-end;
-  margin: 0;
-  padding: 0 var(--space-1);
-  background: var(--color-white);
-  color: var(--color-text-muted);
-  font-size: var(--text-xs);
-  white-space: nowrap;
 }
 
 .characterCount {
@@ -411,9 +406,6 @@
 }
 
 @media (max-width: 63.999em) {
-  .bookFormatTooltip {
-    display: none;
-  }
 
   .panel {
     overflow-x: hidden;
@@ -515,7 +507,7 @@
 
   .bookFormatOption {
     min-height: clamp(3.25rem, 10vw, 3.75rem);
-    padding: var(--space-1);
+    padding: var(--space-1) 1.5rem var(--space-1) var(--space-2);
   }
 
   .bookFormatDetails>span,
@@ -536,18 +528,6 @@
 
   .messageInputFooter {
     right: 1.25rem;
-  }
-
-  .messageSenderRow {
-    padding-bottom: var(--space-2);
-  }
-
-  .messageSenderInput {
-    padding: 0.75rem 4.5rem 0.75rem var(--space-3);
-  }
-
-  .messageSenderCount {
-    bottom: var(--space-2);
   }
 }
 

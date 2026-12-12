@@ -49,9 +49,6 @@ export default function PersonalizationWizard({ book }) {
   );
   const [openCharacterIndex, setOpenCharacterIndex] = useState(null);
   const [dedication, setDedication] = useState("");
-  const [sender, setSender] = useState("");
-  const [quantityMode, setQuantityMode] = useState("single");
-  const [quantity, setQuantity] = useState(1);
   const [artworkDimensionsByPage, setArtworkDimensionsByPage] = useState({});
   const [showValidationErrors, setShowValidationErrors] = useState(false);
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
@@ -141,7 +138,7 @@ export default function PersonalizationWizard({ book }) {
         name: name.trim(),
         title: coverTitle,
         dedication: dedication.trim(),
-        sender: sender.trim(),
+        sender: "",
       });
     } catch (error) {
       setPdfError(
@@ -185,8 +182,6 @@ export default function PersonalizationWizard({ book }) {
           name={name}
           dedication={dedication}
           setDedication={setDedication}
-          sender={sender}
-          setSender={setSender}
         />
       );
     }
@@ -202,11 +197,6 @@ export default function PersonalizationWizard({ book }) {
         selectedCoverColor={selectedCoverColor}
         selectedBookFormat={selectedBookFormat}
         dedication={dedication}
-        sender={sender}
-        quantityMode={quantityMode}
-        setQuantityMode={setQuantityMode}
-        quantity={quantity}
-        setQuantity={setQuantity}
         artworkDimensionsByPage={artworkDimensionsByPage}
         setArtworkDimensionsByPage={setArtworkDimensionsByPage}
         onEditStep={setStep}

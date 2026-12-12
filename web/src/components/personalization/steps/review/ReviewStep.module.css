@@ -30,8 +30,14 @@
   scrollbar-width: auto;
 }
 
-.orderPreview::-webkit-scrollbar { width: 0.75rem; }
-.orderPreview::-webkit-scrollbar-thumb { border-radius: 999px; background: var(--color-p103); }
+.orderPreview::-webkit-scrollbar {
+  width: 0.75rem;
+}
+
+.orderPreview::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: var(--color-p103);
+}
 
 .orderPages {
   display: grid;
@@ -118,7 +124,6 @@
   min-width: 0;
   min-height: 0;
   flex-direction: column;
-  justify-content: space-between;
   gap: var(--order-detail-gap);
   overflow: hidden;
   padding-inline-start: var(--space-3);
@@ -158,8 +163,7 @@
   margin-bottom: var(--space-1);
 }
 
-.orderSectionHeading h3,
-.quantitySection h3 {
+.orderSectionHeading h3 {
   margin: 0;
   color: var(--color-heading);
   font-family: var(--font-body);
@@ -183,8 +187,7 @@
   background: var(--color-bg);
 }
 
-.editButton:focus-visible,
-.quantityStepper button:focus-visible {
+.editButton:focus-visible {
   outline: var(--focus-ring-width) solid var(--color-action);
   outline-offset: var(--focus-ring-offset);
 }
@@ -251,7 +254,7 @@
 }
 
 .orderMessageText {
-  min-height: 0;
+  min-height: 6rem;
   flex: 1 1 auto;
   margin: 0;
   overflow-y: auto;
@@ -261,163 +264,6 @@
   line-height: var(--leading-normal);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-}
-
-.orderSenderText {
-  flex: 0 0 auto;
-  margin: var(--space-1) 0 0;
-  color: var(--color-text-muted);
-  font-size: var(--text-xs);
-}
-
-.orderSenderText strong {
-  color: var(--color-heading);
-  font-weight: var(--weight-medium);
-}
-
-.quantitySection h3 {
-  margin-bottom: var(--space-1);
-}
-
-.quantityOptions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.quantityOption {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 0.25rem;
-  padding: var(--space-1) var(--space-2);
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-white);
-  cursor: pointer;
-}
-
-.quantityOptionSelected {
-  border-color: var(--color-action);
-  box-shadow: 0 0 0 var(--border-width) var(--color-action);
-}
-
-.quantityModeLabel {
-  display: flex;
-  grid-column: 1 / -1;
-  min-width: 0;
-  align-items: center;
-  gap: var(--space-1);
-  cursor: pointer;
-}
-
-.quantityModeLabel input {
-  flex: 0 0 auto;
-  margin: 0;
-  accent-color: var(--color-action);
-}
-
-.quantityModeLabel > span {
-  display: flex;
-  min-width: 0;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.25rem var(--space-1);
-}
-
-.quantityModeLabel strong {
-  color: var(--color-heading);
-  font-size: var(--text-xs);
-}
-
-.quantityModeLabel small {
-  color: var(--color-text-muted);
-  font-size: 0.6875rem;
-  white-space: nowrap;
-}
-
-.quantityStepper {
-  display: inline-flex;
-  grid-column: 1;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 0.25rem;
-}
-
-.quantityStepper button {
-  display: grid;
-  width: 1.5rem;
-  height: 1.5rem;
-  place-items: center;
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-sm);
-  color: var(--color-heading);
-  font-size: var(--text-xs);
-}
-
-.quantityStepper button:disabled {
-  cursor: not-allowed;
-  opacity: 0.4;
-}
-
-.quantityStepper output {
-  min-width: 1.25rem;
-  color: var(--color-heading);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-semibold);
-  text-align: center;
-}
-
-.quantityOptionPrice {
-  grid-column: 2;
-  grid-row: 2;
-  align-self: center;
-  color: var(--color-heading);
-  font-size: var(--text-xs);
-  text-align: right;
-  white-space: nowrap;
-}
-
-.orderDetailsSummary {
-  display: flex;
-  flex: 0 0 auto;
-  justify-content: flex-end;
-  padding-top: var(--space-2);
-  border-top: var(--border-width) solid var(--color-border);
-}
-
-.orderPriceSummary {
-  display: flex;
-  min-width: 0;
-  flex: 1 1 auto;
-  flex-wrap: nowrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-4);
-}
-
-.orderPriceSummary > div {
-  display: grid;
-  gap: 0.125rem;
-  text-align: right;
-}
-
-.orderPriceSummary span,
-.orderPriceSummary > div:not(.orderTotal) strong {
-  color: var(--color-text-muted);
-  font-size: var(--text-xs);
-}
-
-.orderPriceSummary strong {
-  color: var(--color-heading);
-  font-size: var(--text-p2);
-}
-
-.orderPriceSummary .orderTotal strong {
-  font-size: var(--text-lg);
 }
 
 .mobileReviewHeader,
@@ -568,7 +414,7 @@
   }
 
   .orderSectionHeading {
-    margin-bottom: var(--space-2);
+    margin-bottom: var(--space-1);
   }
 
   .orderMessageCard {
@@ -577,28 +423,10 @@
   }
 
   .orderMessageText {
+    margin: 0;
     min-height: 7rem;
     max-height: 9rem;
-    padding: var(--space-3);
-    border: var(--border-width) solid var(--color-border-strong);
-    border-radius: var(--radius-sm);
+    padding: 0;
     background: var(--color-white);
-  }
-
-  .orderSenderText {
-    margin-top: var(--space-2);
-  }
-
-  .quantitySection {
-    border-top: var(--border-width) solid var(--color-border);
-    border-bottom: 0;
-  }
-
-  .quantityOptions {
-    gap: var(--space-2);
-  }
-
-  .orderDetailsSummary {
-    padding-top: var(--space-2);
   }
 }

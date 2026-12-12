@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Icon from "@/components/ui/Icon";
 import Modal from "@/components/ui/Modal";
 import { formatPrice } from "@/utils/formatPrice";
@@ -21,8 +21,6 @@ export default function CoverStep({
   name,
   dedication,
   setDedication,
-  sender,
-  setSender,
 }) {
   const [formatTooltip, setFormatTooltip] = useState(null);
   const [zoomedCover, setZoomedCover] = useState(null);
@@ -31,6 +29,33 @@ export default function CoverStep({
     coverColors.find((option) => option.id === coverColorId) ?? coverColors[0];
   const coverCharacterName =
     characterDetails[coverCharacterId]?.name.trim() || "Your character";
+
+  useEffect(() => {
+    if (!formatTooltip) return undefined;
+
+    function closeTooltip() {
+      setFormatTooltip(null);
+    }
+
+    window.addEventListener("pointerdown", closeTooltip);
+    window.addEventListener("scroll", closeTooltip, true);
+    return () => {
+      window.removeEventListener("pointerdown", closeTooltip);
+      window.removeEventListener("scroll", closeTooltip, true);
+    };
+  }, [formatTooltip]);
+
+  function openTooltipFromElement(option, element) {
+    const rect = element.getBoundingClientRect();
+    const tooltipWidth = Math.min(224, window.innerWidth - 32);
+    const x = Math.max(
+      16,
+      Math.min(rect.right - tooltipWidth, window.innerWidth - tooltipWidth - 16),
+    );
+    const y = Math.min(rect.bottom + 8, window.innerHeight - 96);
+
+    setFormatTooltip({ id: option.id, text: option.description, x, y });
+  }
 
   return (
     <section
@@ -99,12 +124,9 @@ export default function CoverStep({
           <figure
             className={`${stepStyles.coverPreviewItem} ${stepStyles.dedicationPreviewItem}`}
           >
-            <div
-              className={`${stepStyles.coverPreviewCanvas} ${stepStyles.dedicationPreview}`}
-            >
+            <div className={stepStyles.dedicationPreview}>
               <p>For {name || "your reader"}</p>
               <p>{dedication || "Your loving message will appear here."}</p>
-              {sender ? <p>From, {sender}</p> : null}
             </div>
             <figcaption>Dedication</figcaption>
           </figure>
@@ -176,52 +198,62 @@ export default function CoverStep({
             <legend>Book format</legend>
             <div className={stepStyles.bookFormatOptions}>
               {bookFormats.map((option) => (
-                <label
+                <div
                   key={option.id}
                   className={`${stepStyles.bookFormatOption} ${
                     bookFormatId === option.id
                       ? stepStyles.coverOptionSelected
                       : ""
                   }`}
-                  onMouseEnter={(event) =>
-                    setFormatTooltip({
-                      text: option.description,
-                      x: Math.min(event.clientX, window.innerWidth - 236),
-                      y: Math.min(event.clientY, window.innerHeight - 96),
-                    })
-                  }
-                  onMouseMove={(event) =>
-                    setFormatTooltip((current) =>
-                      current
-                        ? {
-                            ...current,
-                            x: Math.min(event.clientX, window.innerWidth - 236),
-                            y: Math.min(event.clientY, window.innerHeight - 96),
-                          }
-                        : current,
-                    )
-                  }
-                  onMouseLeave={() => setFormatTooltip(null)}
                 >
-                  <input
-                    type="radio"
-                    name="book-format"
-                    value={option.id}
-                    checked={bookFormatId === option.id}
-                    onChange={() => setBookFormatId(option.id)}
-                  />
-                  <span className={stepStyles.bookFormatDetails}>
-                    <span>{option.label}</span>
-                    <strong>{formatPrice(option.price)}</strong>
-                  </span>
-                </label>
+                  <label className={stepStyles.bookFormatLabel}>
+                    <input
+                      type="radio"
+                      name="book-format"
+                      value={option.id}
+                      checked={bookFormatId === option.id}
+                      onChange={() => setBookFormatId(option.id)}
+                    />
+                    <span className={stepStyles.bookFormatDetails}>
+                      <span>{option.label}</span>
+                      <strong>{formatPrice(option.price)}</strong>
+                    </span>
+                  </label>
+                  <button
+                    type="button"
+                    className={stepStyles.bookFormatInfoButton}
+                    aria-label={`More info about ${option.label}`}
+                    aria-expanded={formatTooltip?.id === option.id}
+                    onPointerDown={(event) => event.stopPropagation()}
+                    onMouseEnter={(event) =>
+                      openTooltipFromElement(option, event.currentTarget)
+                    }
+                    onMouseLeave={() => setFormatTooltip(null)}
+                    onFocus={(event) =>
+                      openTooltipFromElement(option, event.currentTarget)
+                    }
+                    onBlur={() => setFormatTooltip(null)}
+                    onClick={(event) => {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      if (formatTooltip?.id === option.id) {
+                        setFormatTooltip(null);
+                      } else {
+                        openTooltipFromElement(option, event.currentTarget);
+                      }
+                    }}
+                  >
+                    <Icon name="info" size="sm" />
+                  </button>
+                </div>
               ))}
             </div>
             {formatTooltip ? (
               <div
                 className={stepStyles.bookFormatTooltip}
-                style={{ left: formatTooltip.x + 12, top: formatTooltip.y + 12 }}
+                style={{ left: formatTooltip.x, top: formatTooltip.y }}
                 role="tooltip"
+                onPointerDown={(event) => event.stopPropagation()}
               >
                 {formatTooltip.text}
               </div>
@@ -255,29 +287,6 @@ export default function CoverStep({
                     {dedication.length} / 300
                   </span>
                 </div>
-              </div>
-              <div className={stepStyles.messageSenderRow}>
-                <label
-                  className={stepStyles.senderFloatingLabel}
-                  htmlFor="sender"
-                >
-                  From
-                </label>
-                <input
-                  id="sender"
-                  className={stepStyles.messageSenderInput}
-                  value={sender}
-                  onChange={(event) => setSender(event.target.value)}
-                  maxLength={40}
-                  placeholder="Mum & Dad"
-                  aria-describedby="sender-count"
-                />
-                <span
-                  className={stepStyles.messageSenderCount}
-                  id="sender-count"
-                >
-                  {sender.length} / 40
-                </span>
               </div>
             </div>
           </div>

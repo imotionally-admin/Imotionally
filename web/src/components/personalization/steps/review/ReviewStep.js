@@ -26,11 +26,6 @@ export default function ReviewStep({
   selectedCoverColor,
   selectedBookFormat,
   dedication,
-  sender,
-  quantityMode,
-  setQuantityMode,
-  quantity,
-  setQuantity,
   artworkDimensionsByPage,
   setArtworkDimensionsByPage,
   onEditStep,
@@ -60,27 +55,6 @@ export default function ReviewStep({
       };
     });
   const hasMorePages = previewPages.length < book.storyPages.length;
-  const minimumQuantity = quantityMode === "bulk" ? 10 : 1;
-  const orderSubtotal = selectedBookFormat.price * quantity;
-  const orderDiscount =
-    quantityMode === "bulk" ? Math.round(orderSubtotal * 0.1) : 0;
-  const orderTotal = orderSubtotal - orderDiscount;
-
-  function selectQuantityMode(mode) {
-    setQuantityMode(mode);
-    setQuantity(mode === "bulk" ? 10 : 1);
-  }
-
-  function adjustQuantity(direction) {
-    const increment = quantityMode === "bulk" ? 10 : 1;
-
-    setQuantity((current) => {
-      const next = current + direction * increment;
-      return Number.isSafeInteger(next)
-        ? Math.max(minimumQuantity, next)
-        : current;
-    });
-  }
 
   return (
     <section
@@ -96,9 +70,8 @@ export default function ReviewStep({
         >
           <span>Review your selection</span>
           <span
-            className={`${stepStyles.mobileReviewChevron} ${
-              mobileReviewOpen ? stepStyles.mobileReviewChevronOpen : ""
-            }`}
+            className={`${stepStyles.mobileReviewChevron} ${mobileReviewOpen ? stepStyles.mobileReviewChevronOpen : ""
+              }`}
             aria-hidden="true"
           >
             <Icon name="chevron" size="sm" />
@@ -131,7 +104,7 @@ export default function ReviewStep({
                   src="/CoverBook.jpg"
                   alt={`Back cover preview in ${selectedCoverColor.label}`}
                   fill
-                  sizes="48vw"
+                  sizes="(max-width: 63.999em) 48vw, 32vw"
                 />
               </div>
               <figcaption>Back cover</figcaption>
@@ -145,7 +118,7 @@ export default function ReviewStep({
                   src="/CoverBook.jpg"
                   alt={`Front cover preview for ${coverCharacterName} in ${selectedCoverColor.label}`}
                   fill
-                  sizes="48vw"
+                  sizes="(max-width: 63.999em) 48vw, 32vw"
                 />
               </div>
               <figcaption>Front cover</figcaption>
@@ -195,23 +168,23 @@ export default function ReviewStep({
                           textLayout.placements.map((placement, index) => {
                             const box = placement.boxPx
                               ? {
-                                  x:
-                                    (placement.boxPx.x /
-                                      textLayout.canvas.widthPx) *
-                                    100,
-                                  y:
-                                    (placement.boxPx.y /
-                                      textLayout.canvas.heightPx) *
-                                    100,
-                                  w:
-                                    (placement.boxPx.w /
-                                      textLayout.canvas.widthPx) *
-                                    100,
-                                  h:
-                                    (placement.boxPx.h /
-                                      textLayout.canvas.heightPx) *
-                                    100,
-                                }
+                                x:
+                                  (placement.boxPx.x /
+                                    textLayout.canvas.widthPx) *
+                                  100,
+                                y:
+                                  (placement.boxPx.y /
+                                    textLayout.canvas.heightPx) *
+                                  100,
+                                w:
+                                  (placement.boxPx.w /
+                                    textLayout.canvas.widthPx) *
+                                  100,
+                                h:
+                                  (placement.boxPx.h /
+                                    textLayout.canvas.heightPx) *
+                                  100,
+                              }
                               : placement.boxPct;
                             const sourceBox = placement.boxPx ?? {
                               w: (box.w / 100) * textLayout.canvas.widthPx,
@@ -228,15 +201,14 @@ export default function ReviewStep({
                                   height: `${box.h}%`,
                                   color: textLayout.defaults.color,
                                   fontFamily: `"${textLayout.defaults.fontFamily}", serif`,
-                                  fontSize: `${
-                                    ((textLayout.defaults.sizePt * 100) / 720) *
+                                  fontSize: `${((textLayout.defaults.sizePt * 100) / 720) *
                                     getTextFontScale(
                                       textBlocks[index],
                                       sourceBox,
                                       textLayout.defaults,
                                       textLayout.canvas,
                                     )
-                                  }cqw`,
+                                    }cqw`,
                                   textAlign: textLayout.defaults.align,
                                 }}
                               >
@@ -359,7 +331,10 @@ export default function ReviewStep({
                 <strong>{selectedCoverColor.label}</strong>
               </span>
               <span className={stepStyles.orderChip}>
-                <strong>{selectedBookFormat.label}</strong>
+                <strong>
+                  {selectedBookFormat.label} ·{" "}
+                  {formatPrice(selectedBookFormat.price)}
+                </strong>
               </span>
             </div>
           </section>
@@ -382,123 +357,10 @@ export default function ReviewStep({
             </div>
             <p className={stepStyles.orderMessageText}>
               {dedication.trim()
-                ? `“${dedication.trim()}”`
+                ? `${dedication.trim()}`
                 : "No dedication message added."}
             </p>
-            {sender.trim() ? (
-              <p className={stepStyles.orderSenderText}>
-                From: <strong>{sender.trim()}</strong>
-              </p>
-            ) : null}
           </section>
-
-          <section
-            className={`${stepStyles.orderCard} ${stepStyles.quantitySection}`}
-            aria-labelledby="quantity-title"
-          >
-            <h3 id="quantity-title">Quantity</h3>
-            <fieldset className={stepStyles.quantityOptions}>
-              <legend className={styles.visuallyHidden}>
-                Choose a quantity option
-              </legend>
-              {[
-                {
-                  mode: "single",
-                  baseQuantity: 1,
-                  label: "1 copy",
-                  step: 1,
-                },
-                {
-                  mode: "bulk",
-                  baseQuantity: 10,
-                  label: "10 copies",
-                  badge: "10% off",
-                  step: 10,
-                },
-              ].map((option) => {
-                const isSelected = quantityMode === option.mode;
-                const optionQuantity = isSelected
-                  ? quantity
-                  : option.baseQuantity;
-                const optionSubtotal =
-                  selectedBookFormat.price * optionQuantity;
-                const optionDiscount =
-                  option.mode === "bulk" ? Math.round(optionSubtotal * 0.1) : 0;
-
-                return (
-                  <div
-                    className={`${stepStyles.quantityOption} ${
-                      isSelected ? stepStyles.quantityOptionSelected : ""
-                    }`}
-                    key={option.mode}
-                    onClick={() => {
-                      if (!isSelected) {
-                        selectQuantityMode(option.mode);
-                      }
-                    }}
-                  >
-                    <label className={stepStyles.quantityModeLabel}>
-                      <input
-                        type="radio"
-                        name="quantity-mode"
-                        value={option.mode}
-                        checked={isSelected}
-                        onChange={() => selectQuantityMode(option.mode)}
-                      />
-                      <span className={stepStyles.quantityTitle}>
-                        <strong>{option.label}</strong>
-                        {option.badge ? <small>{option.badge}</small> : null}
-                      </span>
-                    </label>
-                    <div
-                      className={stepStyles.quantityStepper}
-                      role="group"
-                      aria-label={`${option.label} quantity`}
-                      onClick={(event) => event.stopPropagation()}
-                    >
-                      <button
-                        type="button"
-                        aria-label={`Decrease quantity by ${option.step}`}
-                        disabled={
-                          !isSelected || optionQuantity <= option.baseQuantity
-                        }
-                        onClick={() => adjustQuantity(-1)}
-                      >
-                        −
-                      </button>
-                      <output aria-live={isSelected ? "polite" : undefined}>
-                        {optionQuantity}
-                      </output>
-                      <button
-                        type="button"
-                        aria-label={`Increase quantity by ${option.step}`}
-                        disabled={!isSelected}
-                        onClick={() => adjustQuantity(1)}
-                      >
-                        +
-                      </button>
-                    </div>
-                    <strong className={stepStyles.quantityOptionPrice}>
-                      {formatPrice(optionSubtotal - optionDiscount)}
-                    </strong>
-                  </div>
-                );
-              })}
-            </fieldset>
-          </section>
-
-          <div className={stepStyles.orderDetailsSummary}>
-            <div className={stepStyles.orderPriceSummary} aria-live="polite">
-              <div>
-                <span>Subtotal</span>
-                <strong>{formatPrice(orderSubtotal)}</strong>
-              </div>
-              <div className={stepStyles.orderTotal}>
-                <span>Total</span>
-                <strong>{formatPrice(orderTotal)}</strong>
-              </div>
-            </div>
-          </div>
         </div>
       </div>
     </section>
