@@ -116,6 +116,8 @@ export default function PersonalizationWizard({ book }) {
         setOpenCharacterIndex(invalidCharacterIndex);
         return;
       }
+
+      setShowValidationErrors(false);
     }
 
     setStep((current) => Math.min(current + 1, STEPS.length - 1));

@@ -114,7 +114,6 @@ export default function CharacterStep({
                       event.target.value,
                     )
                   }
-                  onBlur={() => setShowValidationErrors(true)}
                   maxLength={currentCharacter.nameField.maxLength}
                   autoComplete="given-name"
                   aria-invalid={Boolean(nameError)}
@@ -138,177 +137,169 @@ export default function CharacterStep({
               ) : null}
             </div>
 
-            <fieldset
-              className={`${stepStyles.genderGroup} ${
-                genderError ? stepStyles.fieldErrorGroup : ""
-              }`}
-            >
-              <legend className={styles.fieldLabel}>Gender</legend>
-              <div className={stepStyles.genderOptions}>
-                {genderOptions.map((option) => (
-                  <label
-                    key={option.value}
-                    className={`${stepStyles.genderOption} ${
-                      details.gender === option.value
-                        ? stepStyles.genderSelected
-                        : ""
-                    } ${option.disabled ? stepStyles.genderOptionDisabled : ""}`}
-                  >
-                    <input
-                      type="radio"
-                      name={`character-gender-${currentCharacter.id}`}
-                      value={option.value}
-                      checked={details.gender === option.value}
-                      disabled={option.disabled}
-                      onChange={() =>
-                        updateCharacterDetail(
-                          currentCharacter.id,
-                          "gender",
-                          option.value,
-                        )
-                      }
-                    />
-                    <span>{option.label}</span>
-                  </label>
-                ))}
-              </div>
+            <div className={genderError ? stepStyles.fieldErrorGroup : undefined}>
+              <fieldset className={stepStyles.genderGroup}>
+                <legend className={styles.fieldLabel}>Gender</legend>
+                <div className={stepStyles.genderOptions}>
+                  {genderOptions.map((option) => (
+                    <label
+                      key={option.value}
+                      className={`${stepStyles.genderOption} ${
+                        details.gender === option.value
+                          ? stepStyles.genderSelected
+                          : ""
+                      } ${option.disabled ? stepStyles.genderOptionDisabled : ""}`}
+                    >
+                      <input
+                        type="radio"
+                        name={`character-gender-${currentCharacter.id}`}
+                        value={option.value}
+                        checked={details.gender === option.value}
+                        disabled={option.disabled}
+                        onChange={() =>
+                          updateCharacterDetail(
+                            currentCharacter.id,
+                            "gender",
+                            option.value,
+                          )
+                        }
+                      />
+                      <span>{option.label}</span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
               {genderError ? (
                 <p className={styles.errorText} role="alert">
                   {genderError}
                 </p>
               ) : null}
-            </fieldset>
+            </div>
 
-            <fieldset
-              className={`${stepStyles.characterChoiceGroup} ${
-                skinToneError ? stepStyles.fieldErrorGroup : ""
-              }`}
-            >
-              <legend>Skin tone</legend>
-              <div className={stepStyles.colourPatches}>
-                {currentCharacter.skinTones.map((option) => (
-                  <label
-                    key={option.id}
-                    className={`${stepStyles.characterOption} ${stepStyles.colourOption} ${
-                      details.skinTone === option.id
-                        ? stepStyles.optionSelected
-                        : ""
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name={`skin-tone-${currentCharacter.id}`}
-                      value={option.id}
-                      checked={details.skinTone === option.id}
-                      aria-label={`${option.label} skin tone`}
-                      onChange={() =>
-                        updateCharacterDetail(
-                          currentCharacter.id,
-                          "skinTone",
-                          option.id,
-                        )
-                      }
-                    />
-                    <span
-                      className={stepStyles.patch}
-                      style={{ backgroundColor: option.color }}
-                      aria-hidden="true"
-                    />
-                  </label>
-                ))}
-              </div>
+            <div className={skinToneError ? stepStyles.fieldErrorGroup : undefined}>
+              <fieldset className={stepStyles.characterChoiceGroup}>
+                <legend>Skin tone</legend>
+                <div className={stepStyles.colourPatches}>
+                  {currentCharacter.skinTones.map((option) => (
+                    <label
+                      key={option.id}
+                      className={`${stepStyles.characterOption} ${stepStyles.colourOption} ${
+                        details.skinTone === option.id
+                          ? stepStyles.optionSelected
+                          : ""
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name={`skin-tone-${currentCharacter.id}`}
+                        value={option.id}
+                        checked={details.skinTone === option.id}
+                        aria-label={`${option.label} skin tone`}
+                        onChange={() =>
+                          updateCharacterDetail(
+                            currentCharacter.id,
+                            "skinTone",
+                            option.id,
+                          )
+                        }
+                      />
+                      <span
+                        className={stepStyles.patch}
+                        style={{ backgroundColor: option.color }}
+                        aria-hidden="true"
+                      />
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
               {skinToneError ? (
                 <p className={styles.errorText} role="alert">
                   {skinToneError}
                 </p>
               ) : null}
-            </fieldset>
+            </div>
 
-            <fieldset
-              className={`${stepStyles.characterChoiceGroup} ${
-                hairStyleError ? stepStyles.fieldErrorGroup : ""
-              }`}
-            >
-              <legend>Hairstyle</legend>
-              <div className={stepStyles.hairStyles}>
-                {hairStyles.map((option) => (
-                  <label
-                    key={option.id}
-                    className={`${stepStyles.characterOption} ${stepStyles.hairStyleOption} ${
-                      details.hairStyle === option.id
-                        ? stepStyles.optionSelected
-                        : ""
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name={`hair-style-${currentCharacter.id}`}
-                      value={option.id}
-                      checked={details.hairStyle === option.id}
-                      aria-label={option.label}
-                      onChange={() =>
-                        updateCharacterDetail(
-                          currentCharacter.id,
-                          "hairStyle",
-                          option.id,
-                        )
-                      }
-                    />
-                    <span>{option.label}</span>
-                  </label>
-                ))}
-              </div>
+            <div className={hairStyleError ? stepStyles.fieldErrorGroup : undefined}>
+              <fieldset className={stepStyles.characterChoiceGroup}>
+                <legend>Hairstyle</legend>
+                <div className={stepStyles.hairStyles}>
+                  {hairStyles.map((option) => (
+                    <label
+                      key={option.id}
+                      className={`${stepStyles.characterOption} ${stepStyles.hairStyleOption} ${
+                        details.hairStyle === option.id
+                          ? stepStyles.optionSelected
+                          : ""
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name={`hair-style-${currentCharacter.id}`}
+                        value={option.id}
+                        checked={details.hairStyle === option.id}
+                        aria-label={option.label}
+                        onChange={() =>
+                          updateCharacterDetail(
+                            currentCharacter.id,
+                            "hairStyle",
+                            option.id,
+                          )
+                        }
+                      />
+                      <span>{option.label}</span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
               {hairStyleError ? (
                 <p className={styles.errorText} role="alert">
                   {hairStyleError}
                 </p>
               ) : null}
-            </fieldset>
+            </div>
 
-            <fieldset
-              className={`${stepStyles.characterChoiceGroup} ${
-                hairColourError ? stepStyles.fieldErrorGroup : ""
-              }`}
-            >
-              <legend>Hair color</legend>
-              <div className={stepStyles.colourPatches}>
-                {currentCharacter.hairColours.map((option) => (
-                  <label
-                    key={option.id}
-                    className={`${stepStyles.characterOption} ${stepStyles.colourOption} ${
-                      details.hairColour === option.id
-                        ? stepStyles.optionSelected
-                        : ""
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name={`hair-colour-${currentCharacter.id}`}
-                      value={option.id}
-                      checked={details.hairColour === option.id}
-                      aria-label={`${option.label} hair color`}
-                      onChange={() =>
-                        updateCharacterDetail(
-                          currentCharacter.id,
-                          "hairColour",
-                          option.id,
-                        )
-                      }
-                    />
-                    <span
-                      className={stepStyles.patch}
-                      style={{ backgroundColor: option.color }}
-                      aria-hidden="true"
-                    />
-                  </label>
-                ))}
-              </div>
+            <div className={hairColourError ? stepStyles.fieldErrorGroup : undefined}>
+              <fieldset className={stepStyles.characterChoiceGroup}>
+                <legend>Hair color</legend>
+                <div className={stepStyles.colourPatches}>
+                  {currentCharacter.hairColours.map((option) => (
+                    <label
+                      key={option.id}
+                      className={`${stepStyles.characterOption} ${stepStyles.colourOption} ${
+                        details.hairColour === option.id
+                          ? stepStyles.optionSelected
+                          : ""
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name={`hair-colour-${currentCharacter.id}`}
+                        value={option.id}
+                        checked={details.hairColour === option.id}
+                        aria-label={`${option.label} hair color`}
+                        onChange={() =>
+                          updateCharacterDetail(
+                            currentCharacter.id,
+                            "hairColour",
+                            option.id,
+                          )
+                        }
+                      />
+                      <span
+                        className={stepStyles.patch}
+                        style={{ backgroundColor: option.color }}
+                        aria-hidden="true"
+                      />
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
               {hairColourError ? (
                 <p className={styles.errorText} role="alert">
                   {hairColourError}
                 </p>
               ) : null}
-            </fieldset>
+            </div>
           </div>
         </div>
       </div>
