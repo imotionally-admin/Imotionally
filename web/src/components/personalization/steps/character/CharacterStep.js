@@ -246,7 +246,18 @@ export default function CharacterStep({
                           )
                         }
                       />
-                      <span>{option.label}</span>
+                      {option.label.toLowerCase() === "bob" ? (
+                        <span className={stepStyles.hairStyleImage}>
+                          <Image
+                            src="/book/Hairstyle%201.jpeg"
+                            alt=""
+                            fill
+                            sizes="3rem"
+                          />
+                        </span>
+                      ) : (
+                        <span>{option.label}</span>
+                      )}
                     </label>
                   ))}
                 </div>

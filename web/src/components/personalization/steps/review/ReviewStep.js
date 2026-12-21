@@ -98,7 +98,6 @@ export default function ReviewStep({
             <figure className={stepStyles.mobileCoverCard}>
               <div
                 className={stepStyles.mobileCoverCanvas}
-                style={{ borderColor: selectedCoverColor.color }}
               >
                 <Image
                   src="/CoverBook.jpg"
@@ -112,7 +111,6 @@ export default function ReviewStep({
             <figure className={stepStyles.mobileCoverCard}>
               <div
                 className={stepStyles.mobileCoverCanvas}
-                style={{ borderColor: selectedCoverColor.color }}
               >
                 <Image
                   src="/CoverBook.jpg"

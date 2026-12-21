@@ -264,7 +264,6 @@
   width: 100%;
   aspect-ratio: 1 / 1;
   overflow: hidden;
-  border: var(--border-width-thick) solid var(--color-p103);
   border-radius: var(--radius-sm);
 }
 
@@ -329,12 +328,36 @@
   padding-bottom: 0.25rem;
 }
 
+.messageHeadingRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cover-control-gap);
+  margin-bottom: var(--cover-control-gap);
+}
+
 .messageFloatingLabel {
   display: block;
-  margin-bottom: var(--cover-control-gap);
+  margin: 0;
   color: var(--color-heading);
   font-size: var(--text-p3);
   font-weight: var(--weight-semibold);
+}
+
+.messageInfoButton {
+  display: grid;
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: 0 0 1.25rem;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.messageInfoButton:hover,
+.messageInfoButton:focus-visible {
+  color: var(--color-action);
 }
 
 .messageTextarea {
@@ -355,6 +378,16 @@
   border-color: var(--color-focus);
   outline: 0;
   box-shadow: inset 0 0 0 var(--focus-ring-width) var(--color-focus);
+}
+
+.messageTextareaError {
+  border-color: var(--color-danger);
+}
+
+.messageError {
+  margin: var(--space-1) 0 0;
+  color: var(--color-danger);
+  font-size: var(--text-p3);
 }
 
 .messageInputFooter {
@@ -385,7 +418,6 @@
   width: 100%;
   aspect-ratio: 1 / 1;
   overflow: hidden;
-  border: var(--border-width-thick) solid var(--color-p103);
   border-radius: var(--radius-sm);
   background: var(--color-a101);
 }

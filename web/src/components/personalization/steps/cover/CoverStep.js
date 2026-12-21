@@ -7,6 +7,12 @@ import Modal from "@/components/ui/Modal";
 import { formatPrice } from "@/utils/formatPrice";
 import stepStyles from "./CoverStep.module.css";
 
+const DEDICATION_INFO = {
+  id: "dedication-message",
+  description:
+    "This note appears on the book's dedication page. Add a personal message for the recipient, up to 300 characters.",
+};
+
 export default function CoverStep({
   coverColors,
   bookFormats,
@@ -21,8 +27,10 @@ export default function CoverStep({
   name,
   dedication,
   setDedication,
+  showDedicationError,
+  setShowDedicationError,
 }) {
-  const [formatTooltip, setFormatTooltip] = useState(null);
+  const [infoTooltip, setInfoTooltip] = useState(null);
   const [zoomedCover, setZoomedCover] = useState(null);
 
   const selectedCoverColor =
@@ -31,10 +39,10 @@ export default function CoverStep({
     characterDetails[coverCharacterId]?.name.trim() || "Your character";
 
   useEffect(() => {
-    if (!formatTooltip) return undefined;
+    if (!infoTooltip) return undefined;
 
     function closeTooltip() {
-      setFormatTooltip(null);
+      setInfoTooltip(null);
     }
 
     window.addEventListener("pointerdown", closeTooltip);
@@ -43,7 +51,7 @@ export default function CoverStep({
       window.removeEventListener("pointerdown", closeTooltip);
       window.removeEventListener("scroll", closeTooltip, true);
     };
-  }, [formatTooltip]);
+  }, [infoTooltip]);
 
   function openTooltipFromElement(option, element) {
     const rect = element.getBoundingClientRect();
@@ -54,7 +62,7 @@ export default function CoverStep({
     );
     const y = Math.min(rect.bottom + 8, window.innerHeight - 96);
 
-    setFormatTooltip({ id: option.id, text: option.description, x, y });
+    setInfoTooltip({ id: option.id, text: option.description, x, y });
   }
 
   return (
@@ -80,7 +88,6 @@ export default function CoverStep({
           >
             <div
               className={stepStyles.coverPreviewCanvas}
-              style={{ borderColor: selectedCoverColor.color }}
             >
               <Image
                 src="/CoverBook.jpg"
@@ -102,7 +109,6 @@ export default function CoverStep({
           <figure className={stepStyles.coverPreviewItem}>
             <div
               className={stepStyles.coverPreviewCanvas}
-              style={{ borderColor: selectedCoverColor.color }}
             >
               <Image
                 src="/CoverBook.jpg"
@@ -223,24 +229,25 @@ export default function CoverStep({
                     type="button"
                     className={stepStyles.bookFormatInfoButton}
                     aria-label={`More info about ${option.label}`}
-                    aria-expanded={formatTooltip?.id === option.id}
+                    aria-expanded={infoTooltip?.id === option.id}
+                    aria-describedby={
+                      infoTooltip?.id === option.id
+                        ? "cover-info-tooltip"
+                        : undefined
+                    }
                     onPointerDown={(event) => event.stopPropagation()}
                     onMouseEnter={(event) =>
                       openTooltipFromElement(option, event.currentTarget)
                     }
-                    onMouseLeave={() => setFormatTooltip(null)}
+                    onMouseLeave={() => setInfoTooltip(null)}
                     onFocus={(event) =>
                       openTooltipFromElement(option, event.currentTarget)
                     }
-                    onBlur={() => setFormatTooltip(null)}
+                    onBlur={() => setInfoTooltip(null)}
                     onClick={(event) => {
                       event.preventDefault();
                       event.stopPropagation();
-                      if (formatTooltip?.id === option.id) {
-                        setFormatTooltip(null);
-                      } else {
-                        openTooltipFromElement(option, event.currentTarget);
-                      }
+                      openTooltipFromElement(option, event.currentTarget);
                     }}
                   >
                     <Icon name="info" size="sm" />
@@ -248,36 +255,67 @@ export default function CoverStep({
                 </div>
               ))}
             </div>
-            {formatTooltip ? (
-              <div
-                className={stepStyles.bookFormatTooltip}
-                style={{ left: formatTooltip.x, top: formatTooltip.y }}
-                role="tooltip"
-                onPointerDown={(event) => event.stopPropagation()}
-              >
-                {formatTooltip.text}
-              </div>
-            ) : null}
           </fieldset>
 
           <div className={stepStyles.coverMessageSection}>
             <div className={stepStyles.messageFields}>
               <div className={stepStyles.messageTextareaGroup}>
-                <label
-                  className={stepStyles.messageFloatingLabel}
-                  htmlFor="dedication"
-                >
-                  Your message
-                </label>
+                <div className={stepStyles.messageHeadingRow}>
+                  <label
+                    className={stepStyles.messageFloatingLabel}
+                    htmlFor="dedication"
+                  >
+                    Your message
+                  </label>
+                  <button
+                    type="button"
+                    className={stepStyles.messageInfoButton}
+                    aria-label="More info about your message"
+                    aria-expanded={infoTooltip?.id === DEDICATION_INFO.id}
+                    aria-describedby={
+                      infoTooltip?.id === DEDICATION_INFO.id
+                        ? "cover-info-tooltip"
+                        : undefined
+                    }
+                    onPointerDown={(event) => event.stopPropagation()}
+                    onMouseEnter={(event) =>
+                      openTooltipFromElement(DEDICATION_INFO, event.currentTarget)
+                    }
+                    onMouseLeave={() => setInfoTooltip(null)}
+                    onFocus={(event) =>
+                      openTooltipFromElement(DEDICATION_INFO, event.currentTarget)
+                    }
+                    onBlur={() => setInfoTooltip(null)}
+                    onClick={(event) => {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      openTooltipFromElement(
+                        DEDICATION_INFO,
+                        event.currentTarget,
+                      );
+                    }}
+                  >
+                    <Icon name="info" size="sm" />
+                  </button>
+                </div>
                 <textarea
                   id="dedication"
-                  className={stepStyles.messageTextarea}
+                  className={`${stepStyles.messageTextarea} ${
+                    showDedicationError ? stepStyles.messageTextareaError : ""
+                  }`}
                   value={dedication}
-                  onChange={(event) => setDedication(event.target.value)}
+                  onChange={(event) => {
+                    const value = event.target.value;
+                    setDedication(value);
+                    if (value.trim()) setShowDedicationError(false);
+                  }}
                   maxLength={300}
                   rows={6}
                   placeholder={`Dear ${name || "Sara"}, ...`}
-                  aria-describedby="dedication-count"
+                  aria-invalid={showDedicationError}
+                  aria-describedby={`dedication-count${
+                    showDedicationError ? " dedication-error" : ""
+                  }`}
                 />
                 <div className={stepStyles.messageInputFooter}>
                   <span
@@ -287,9 +325,29 @@ export default function CoverStep({
                     {dedication.length} / 300
                   </span>
                 </div>
+                {showDedicationError ? (
+                  <p
+                    className={stepStyles.messageError}
+                    id="dedication-error"
+                    role="alert"
+                  >
+                    Please enter your message to continue.
+                  </p>
+                ) : null}
               </div>
             </div>
           </div>
+          {infoTooltip ? (
+            <div
+              id="cover-info-tooltip"
+              className={stepStyles.bookFormatTooltip}
+              style={{ left: infoTooltip.x, top: infoTooltip.y }}
+              role="tooltip"
+              onPointerDown={(event) => event.stopPropagation()}
+            >
+              {infoTooltip.text}
+            </div>
+          ) : null}
         </div>
       </div>
 
@@ -301,7 +359,6 @@ export default function CoverStep({
         <div className={stepStyles.zoomModalBody}>
           <div
             className={stepStyles.zoomModalCanvas}
-            style={{ borderColor: selectedCoverColor.color }}
           >
             <Image
               src="/CoverBook.jpg"

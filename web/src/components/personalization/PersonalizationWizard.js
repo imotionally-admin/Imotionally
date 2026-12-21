@@ -7,6 +7,7 @@ import {
   validateRecipientName,
 } from "@/lib/personalization/render";
 import Icon from "@/components/ui/Icon";
+import Modal from "@/components/ui/Modal";
 import styles from "./PersonalizationWizard.module.css";
 import CharacterStep from "./steps/character/CharacterStep";
 import CoverStep from "./steps/cover/CoverStep";
@@ -49,8 +50,13 @@ export default function PersonalizationWizard({ book }) {
   );
   const [openCharacterIndex, setOpenCharacterIndex] = useState(null);
   const [dedication, setDedication] = useState("");
+  const [showDedicationError, setShowDedicationError] = useState(false);
   const [artworkDimensionsByPage, setArtworkDimensionsByPage] = useState({});
   const [showValidationErrors, setShowValidationErrors] = useState(false);
+  const [showCharacterSaveConfirmation, setShowCharacterSaveConfirmation] =
+    useState(false);
+  const [hasConfirmedCharacterSave, setHasConfirmedCharacterSave] =
+    useState(false);
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
   const [pdfError, setPdfError] = useState("");
 
@@ -118,9 +124,34 @@ export default function PersonalizationWizard({ book }) {
       }
 
       setShowValidationErrors(false);
+
+      if (!hasConfirmedCharacterSave) {
+        setShowCharacterSaveConfirmation(true);
+        return;
+      }
+    }
+
+    if (step === 1) {
+      if (!dedication.trim()) {
+        setShowDedicationError(true);
+        return;
+      }
+
+      setShowDedicationError(false);
     }
 
     setStep((current) => Math.min(current + 1, STEPS.length - 1));
+  }
+
+  function confirmCharacterSave() {
+    setHasConfirmedCharacterSave(true);
+    setShowCharacterSaveConfirmation(false);
+    setStep(1);
+  }
+
+  function clearValidationErrors() {
+    setShowValidationErrors(false);
+    setShowDedicationError(false);
   }
 
   function goBack() {
@@ -184,6 +215,8 @@ export default function PersonalizationWizard({ book }) {
           name={name}
           dedication={dedication}
           setDedication={setDedication}
+          showDedicationError={showDedicationError}
+          setShowDedicationError={setShowDedicationError}
         />
       );
     }
@@ -220,6 +253,7 @@ export default function PersonalizationWizard({ book }) {
             className={styles.closeButton}
             href={`/books/${book.slug}`}
             aria-label="Close personalization and return to book details"
+            onClick={clearValidationErrors}
           >
             <Icon name="close" />
           </Link>
@@ -283,6 +317,31 @@ export default function PersonalizationWizard({ book }) {
           </div>
         </div>
       </div>
+      <Modal
+        open={showCharacterSaveConfirmation}
+        onClose={() => setShowCharacterSaveConfirmation(false)}
+        title="Save and continue?"
+        footer={
+          <>
+            <button
+              type="button"
+              className={styles.secondaryButton}
+              onClick={() => setShowCharacterSaveConfirmation(false)}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              className={styles.primaryButton}
+              onClick={confirmCharacterSave}
+            >
+              Yes, save &amp; continue
+            </button>
+          </>
+        }
+      >
+        <p>Your character choices will be saved before moving to the next step.</p>
+      </Modal>
     </div>
   );
 }

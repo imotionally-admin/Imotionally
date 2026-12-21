@@ -55,7 +55,6 @@
   width: 100%;
   aspect-ratio: 2 / 1;
   overflow: hidden;
-  border: var(--border-width-thick) solid var(--color-p103);
   border-radius: var(--radius-sm);
   background: var(--color-a101);
   container-type: inline-size;
@@ -86,7 +85,6 @@
   aspect-ratio: 2 / 1;
   place-items: center;
   overflow: hidden;
-  border: var(--border-width-thick) solid var(--color-p103);
   border-radius: var(--radius-sm);
   background: var(--color-a101);
 }
@@ -287,7 +285,6 @@
   width: 100%;
   aspect-ratio: 1 / 1;
   overflow: hidden;
-  border: var(--border-width-thick) solid var(--color-p103);
   border-radius: var(--radius-sm);
   background: var(--color-a101);
 }
