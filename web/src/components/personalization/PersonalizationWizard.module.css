@@ -547,8 +547,8 @@
 }
 
 .navigation > :last-child {
-  grid-column: 2;
-  justify-self: center;
+  grid-column: 3;
+  justify-self: end;
 }
 
 .navigation::before {

@@ -1,13 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import {
   renderNameTokens,
   validateRecipientName,
 } from "@/lib/personalization/render";
 import Icon from "@/components/ui/Icon";
 import Modal from "@/components/ui/Modal";
+import { getCharacterGenderOptions } from "./steps/character/genderOptions";
 import styles from "./PersonalizationWizard.module.css";
 import CharacterStep from "./steps/character/CharacterStep";
 import CoverStep from "./steps/cover/CoverStep";
@@ -20,8 +22,74 @@ const STEPS = [
   { id: "review", label: "Preview & Order" },
 ];
 
+function createCharacterDetails(book) {
+  return Object.fromEntries(
+    book.characters.map((item) => [
+      item.id,
+      {
+        name: "",
+        skinTone: "",
+        hairColour: "",
+        hairStyle: "",
+        gender: "",
+      },
+    ]),
+  );
+}
+
+function isValidPersonalizationDraft(draft, book) {
+  if (!draft || typeof draft !== "object" || Array.isArray(draft)) return false;
+  if (!COVER_COLORS.some((option) => option.id === draft.coverColorId)) {
+    return false;
+  }
+  if (!BOOK_FORMATS.some((option) => option.id === draft.bookFormatId)) {
+    return false;
+  }
+  if (!book.characters.some((item) => item.id === draft.coverCharacterId)) {
+    return false;
+  }
+  if (
+    typeof draft.dedication !== "string" ||
+    draft.dedication.length > 300 ||
+    !draft.characterDetails ||
+    typeof draft.characterDetails !== "object" ||
+    Array.isArray(draft.characterDetails)
+  ) {
+    return false;
+  }
+
+  return book.characters.every((character) => {
+    const details = draft.characterDetails[character.id];
+    if (!details || typeof details !== "object" || Array.isArray(details)) {
+      return false;
+    }
+
+    return (
+      typeof details.name === "string" &&
+      typeof details.skinTone === "string" &&
+      (!details.skinTone ||
+        character.skinTones.some((option) => option.id === details.skinTone)) &&
+      typeof details.hairColour === "string" &&
+      (!details.hairColour ||
+        character.hairColours.some(
+          (option) => option.id === details.hairColour,
+        )) &&
+      typeof details.hairStyle === "string" &&
+      (!details.hairStyle ||
+        character.hairStyles.some((option) => option.id === details.hairStyle)) &&
+      typeof details.gender === "string" &&
+      (!details.gender ||
+        getCharacterGenderOptions(character).some(
+          (option) => option.value === details.gender,
+        ))
+    );
+  });
+}
+
 export default function PersonalizationWizard({ book }) {
+  const router = useRouter();
   const character = book.characters[0];
+  const draftStorageKey = `imotionally:personalization-draft:${book.slug}`;
   const [step, setStep] = useState(0);
   const [coverColorId, setCoverColorId] = useState(
     () =>
@@ -35,30 +103,58 @@ export default function PersonalizationWizard({ book }) {
   );
   const [coverCharacterId, setCoverCharacterId] = useState(character.id);
   const [characterDetails, setCharacterDetails] = useState(() =>
-    Object.fromEntries(
-      book.characters.map((item) => [
-        item.id,
-        {
-          name: "",
-          skinTone: "",
-          hairColour: "",
-          hairStyle: "",
-          gender: "",
-        },
-      ]),
-    ),
+    createCharacterDetails(book),
   );
   const [openCharacterIndex, setOpenCharacterIndex] = useState(null);
   const [dedication, setDedication] = useState("");
   const [showDedicationError, setShowDedicationError] = useState(false);
   const [artworkDimensionsByPage, setArtworkDimensionsByPage] = useState({});
   const [showValidationErrors, setShowValidationErrors] = useState(false);
-  const [showCharacterSaveConfirmation, setShowCharacterSaveConfirmation] =
-    useState(false);
-  const [hasConfirmedCharacterSave, setHasConfirmedCharacterSave] =
-    useState(false);
+  const [showExitConfirmation, setShowExitConfirmation] = useState(false);
+  const [draftSaveError, setDraftSaveError] = useState("");
+  const [draftLoadError, setDraftLoadError] = useState("");
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
   const [pdfError, setPdfError] = useState("");
+
+  // Restore browser-only draft data after hydration; the server render uses defaults.
+  /* eslint-disable react-hooks/set-state-in-effect */
+  useEffect(() => {
+    let serializedDraft;
+    try {
+      serializedDraft = window.sessionStorage.getItem(draftStorageKey);
+    } catch {
+      setDraftLoadError(
+        "Saved choices could not be accessed. You can continue with new choices.",
+      );
+      return;
+    }
+
+    if (!serializedDraft) return;
+
+    let draft;
+    try {
+      draft = JSON.parse(serializedDraft);
+    } catch {
+      setDraftLoadError(
+        "Saved choices could not be read. You can continue with new choices.",
+      );
+      return;
+    }
+
+    if (!isValidPersonalizationDraft(draft, book)) {
+      setDraftLoadError(
+        "Saved choices are no longer compatible with this book. You can continue with new choices.",
+      );
+      return;
+    }
+
+    setCoverColorId(draft.coverColorId);
+    setBookFormatId(draft.bookFormatId);
+    setCoverCharacterId(draft.coverCharacterId);
+    setCharacterDetails(draft.characterDetails);
+    setDedication(draft.dedication);
+  }, [book, draftStorageKey]);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   const primaryCharacterDetails = characterDetails[character.id];
   const selectedCoverColor =
@@ -124,11 +220,6 @@ export default function PersonalizationWizard({ book }) {
       }
 
       setShowValidationErrors(false);
-
-      if (!hasConfirmedCharacterSave) {
-        setShowCharacterSaveConfirmation(true);
-        return;
-      }
     }
 
     if (step === 1) {
@@ -143,15 +234,39 @@ export default function PersonalizationWizard({ book }) {
     setStep((current) => Math.min(current + 1, STEPS.length - 1));
   }
 
-  function confirmCharacterSave() {
-    setHasConfirmedCharacterSave(true);
-    setShowCharacterSaveConfirmation(false);
-    setStep(1);
-  }
-
   function clearValidationErrors() {
     setShowValidationErrors(false);
     setShowDedicationError(false);
+  }
+
+  function saveAndExit() {
+    const draft = {
+      coverColorId,
+      bookFormatId,
+      coverCharacterId,
+      characterDetails,
+      dedication,
+    };
+
+    try {
+      window.sessionStorage.setItem(draftStorageKey, JSON.stringify(draft));
+    } catch {
+      setDraftSaveError(
+        "Your choices could not be saved in this browser session. Try again or leave without saving.",
+      );
+      return;
+    }
+
+    clearValidationErrors();
+    setDraftSaveError("");
+    setShowExitConfirmation(false);
+    router.push(`/books/${book.slug}`);
+  }
+
+  function leaveWithoutSaving() {
+    clearValidationErrors();
+    setShowExitConfirmation(false);
+    router.push(`/books/${book.slug}`);
   }
 
   function goBack() {
@@ -253,11 +368,21 @@ export default function PersonalizationWizard({ book }) {
             className={styles.closeButton}
             href={`/books/${book.slug}`}
             aria-label="Close personalization and return to book details"
-            onClick={clearValidationErrors}
+            onClick={(event) => {
+              event.preventDefault();
+              setDraftSaveError("");
+              setShowExitConfirmation(true);
+            }}
           >
             <Icon name="close" />
           </Link>
         </header>
+
+        {draftLoadError ? (
+          <p className={styles.errorText} role="alert">
+            {draftLoadError}
+          </p>
+        ) : null}
 
         <ol
           className={styles.stepper}
@@ -318,29 +443,40 @@ export default function PersonalizationWizard({ book }) {
         </div>
       </div>
       <Modal
-        open={showCharacterSaveConfirmation}
-        onClose={() => setShowCharacterSaveConfirmation(false)}
-        title="Save and continue?"
+        open={showExitConfirmation}
+        onClose={() => {
+          setShowExitConfirmation(false);
+          setDraftSaveError("");
+        }}
+        title="Save your choices before leaving?"
         footer={
           <>
             <button
               type="button"
               className={styles.secondaryButton}
-              onClick={() => setShowCharacterSaveConfirmation(false)}
+              onClick={leaveWithoutSaving}
             >
-              Cancel
+              Leave without saving
             </button>
             <button
               type="button"
               className={styles.primaryButton}
-              onClick={confirmCharacterSave}
+              onClick={saveAndExit}
             >
-              Yes, save &amp; continue
+              Save &amp; Exit
             </button>
           </>
         }
       >
-        <p>Your character choices will be saved before moving to the next step.</p>
+        <p>
+          Save your personalization choices in this browser session before
+          returning to the book page.
+        </p>
+        {draftSaveError ? (
+          <p className={styles.errorText} role="alert">
+            {draftSaveError}
+          </p>
+        ) : null}
       </Modal>
     </div>
   );

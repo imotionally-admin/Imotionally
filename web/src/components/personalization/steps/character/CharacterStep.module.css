@@ -40,6 +40,7 @@
   min-height: 0;
   flex: 1;
   align-content: start;
+  margin-inline: calc(-1 * var(--character-panel-padding));
   gap: var(--space-3);
   overflow-x: hidden;
   overflow-y: auto;
@@ -293,21 +294,30 @@
 }
 
 .hairStyleOption {
-  width: 3.5rem;
-  min-height: 3.5rem;
-  flex: 0 0 3.5rem;
+  width: 3rem;
+  height: 3rem;
+  min-height: 0;
+  flex: 0 0 3rem;
   aspect-ratio: 1;
-  padding: var(--space-1);
+  padding: 0;
+  border: var(--border-width-thick) solid transparent;
+  border-radius: 0.5rem;
+  background: transparent;
+}
+
+.hairStyleOption.optionSelected {
+  border-color: var(--color-action);
+  box-shadow: none;
 }
 
 .hairStyleImage {
   position: relative;
   display: block;
   width: 100%;
-  min-height: 0;
-  flex: 1 1 auto;
+  height: 100%;
+  flex: 0 0 100%;
   overflow: hidden;
-  border-radius: 0.5rem;
+  border-radius: calc(0.5rem - var(--border-width-thick));
 }
 
 .hairStyleImage img {
@@ -330,7 +340,7 @@
   height: 100%;
   place-items: center;
   border: 0;
-  border-radius: 0.5rem;
+  border-radius: calc(0.5rem - var(--border-width-thick));
 }
 
 .patch::after {
@@ -414,9 +424,9 @@
   }
 
   .hairStyleOption {
-    width: clamp(2.5rem, 12vw, 3.25rem);
-    min-height: clamp(2.5rem, 12vw, 3.25rem);
-    flex-basis: clamp(2.5rem, 12vw, 3.25rem);
+    width: clamp(2.25rem, 10vw, 2.75rem);
+    height: clamp(2.25rem, 10vw, 2.75rem);
+    flex-basis: clamp(2.25rem, 10vw, 2.75rem);
   }
 
   .colourOption {
