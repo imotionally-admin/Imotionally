@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   renderNameTokens,
   validateRecipientName,
@@ -108,18 +108,31 @@ export default function PersonalizationWizard({ book }) {
   const [openCharacterIndex, setOpenCharacterIndex] = useState(null);
   const [dedication, setDedication] = useState("");
   const [showValidationErrors, setShowValidationErrors] = useState(false);
+  const [showDedicationError, setShowDedicationError] = useState(false);
+  const [savedDraftSignature, setSavedDraftSignature] = useState(null);
   const [showExitConfirmation, setShowExitConfirmation] = useState(false);
   const [draftSaveError, setDraftSaveError] = useState("");
   const [draftLoadError, setDraftLoadError] = useState("");
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
   const [pdfError, setPdfError] = useState("");
+  const initialDraftSignatureRef = useRef(null);
+
+  if (initialDraftSignatureRef.current === null) {
+    initialDraftSignatureRef.current = JSON.stringify({
+      coverColorId,
+      bookFormatId,
+      coverCharacterId,
+      characterDetails,
+      dedication,
+    });
+  }
 
   // Restore browser-only draft data after hydration; the server render uses defaults.
   /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
     let serializedDraft;
     try {
-      serializedDraft = window.sessionStorage.getItem(draftStorageKey);
+      serializedDraft = window.localStorage.getItem(draftStorageKey);
     } catch {
       setDraftLoadError(
         "Saved choices could not be accessed. You can continue with new choices.",
@@ -127,7 +140,10 @@ export default function PersonalizationWizard({ book }) {
       return;
     }
 
-    if (!serializedDraft) return;
+    if (!serializedDraft) {
+      setSavedDraftSignature(initialDraftSignatureRef.current);
+      return;
+    }
 
     let draft;
     try {
@@ -136,6 +152,7 @@ export default function PersonalizationWizard({ book }) {
       setDraftLoadError(
         "Saved choices could not be read. You can continue with new choices.",
       );
+      setSavedDraftSignature(initialDraftSignatureRef.current);
       return;
     }
 
@@ -143,6 +160,7 @@ export default function PersonalizationWizard({ book }) {
       setDraftLoadError(
         "Saved choices are no longer compatible with this book. You can continue with new choices.",
       );
+      setSavedDraftSignature(initialDraftSignatureRef.current);
       return;
     }
 
@@ -151,6 +169,7 @@ export default function PersonalizationWizard({ book }) {
     setCoverCharacterId(draft.coverCharacterId);
     setCharacterDetails(draft.characterDetails);
     setDedication(draft.dedication);
+    setSavedDraftSignature(JSON.stringify(draft));
   }, [book, draftStorageKey]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
@@ -187,6 +206,17 @@ export default function PersonalizationWizard({ book }) {
     { id: character.id, name: name.trim() || "Your name" },
   ]);
   const nameIsValid = !validateRecipientName(name, character.nameField);
+  const currentDraft = {
+    coverColorId,
+    bookFormatId,
+    coverCharacterId,
+    characterDetails,
+    dedication,
+  };
+  const currentDraftSignature = JSON.stringify(currentDraft);
+  const hasUnsavedChanges =
+    savedDraftSignature !== null &&
+    currentDraftSignature !== savedDraftSignature;
 
   function updateCharacterDetail(characterId, field, value) {
     setCharacterDetails((current) => ({
@@ -238,33 +268,43 @@ export default function PersonalizationWizard({ book }) {
   }
 
   function saveAndExit() {
-    const draft = {
-      coverColorId,
-      bookFormatId,
-      coverCharacterId,
-      characterDetails,
-      dedication,
-    };
-
     try {
-      window.sessionStorage.setItem(draftStorageKey, JSON.stringify(draft));
+      window.localStorage.setItem(draftStorageKey, currentDraftSignature);
     } catch {
       setDraftSaveError(
-        "Your choices could not be saved in this browser session. Try again or leave without saving.",
+        "Your choices could not be saved in this browser. Try again or leave without saving.",
       );
       return;
     }
 
     clearValidationErrors();
+    setSavedDraftSignature(currentDraftSignature);
     setDraftSaveError("");
     setShowExitConfirmation(false);
     router.push(`/books/${book.slug}`);
   }
 
   function leaveWithoutSaving() {
+    try {
+      window.localStorage.removeItem(draftStorageKey);
+    } catch {
+      // Leaving must still work if browser storage is unavailable.
+    }
+
     clearValidationErrors();
     setShowExitConfirmation(false);
     router.push(`/books/${book.slug}`);
+  }
+
+  function requestExit() {
+    if (!hasUnsavedChanges) {
+      clearValidationErrors();
+      router.push(`/books/${book.slug}`);
+      return;
+    }
+
+    setDraftSaveError("");
+    setShowExitConfirmation(true);
   }
 
   function goBack() {
@@ -366,8 +406,7 @@ export default function PersonalizationWizard({ book }) {
             aria-label="Close personalization and return to book details"
             onClick={(event) => {
               event.preventDefault();
-              setDraftSaveError("");
-              setShowExitConfirmation(true);
+              requestExit();
             }}
           >
             <Icon name="close" />
@@ -465,8 +504,8 @@ export default function PersonalizationWizard({ book }) {
         }
       >
         <p>
-          Save your personalization choices in this browser session before
-          returning to the book page.
+          Save your personalization choices in this browser before returning to
+          the book page.
         </p>
         {draftSaveError ? (
           <p className={styles.errorText} role="alert">
