@@ -331,8 +331,8 @@
 .messageHeadingRow {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--cover-control-gap);
+  justify-content: flex-start;
+  gap: var(--space-1);
   margin-bottom: var(--cover-control-gap);
 }
 

@@ -127,15 +127,6 @@ export default function CoverStep({
             </div>
             <figcaption>Front</figcaption>
           </figure>
-          <figure
-            className={`${stepStyles.coverPreviewItem} ${stepStyles.dedicationPreviewItem}`}
-          >
-            <div className={stepStyles.dedicationPreview}>
-              <p>For {name || "your reader"}</p>
-              <p>{dedication || "Your loving message will appear here."}</p>
-            </div>
-            <figcaption>Dedication</figcaption>
-          </figure>
         </aside>
 
         <div className={stepStyles.coverControls}>
