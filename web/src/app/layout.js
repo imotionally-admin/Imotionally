@@ -2,7 +2,10 @@ import { DM_Sans, Playfair_Display } from "next/font/google";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import RouteShell from "@/components/layout/RouteShell";
+import CookieConsent from "@/components/layout/CookieConsent";
+import MaintenancePage from "@/components/layout/MaintenancePage";
 import { ToastProvider } from "@/context/ToastContext";
+import { SITE_CONFIG } from "@/lib/data/site";
 import "./globals.css";
 
 const playfair = Playfair_Display({
@@ -47,11 +50,16 @@ export default function RootLayout({ children }) {
         <a href="#main" className="skip-link">
           Skip to content
         </a>
-        <ToastProvider>
-          <RouteShell header={<Header />} footer={<Footer />}>
-            {children}
-          </RouteShell>
-        </ToastProvider>
+        {SITE_CONFIG.maintenanceMode ? (
+          <MaintenancePage />
+        ) : (
+          <ToastProvider>
+            <RouteShell header={<Header />} footer={<Footer />}>
+              {children}
+            </RouteShell>
+            <CookieConsent />
+          </ToastProvider>
+        )}
       </body>
     </html>
   );

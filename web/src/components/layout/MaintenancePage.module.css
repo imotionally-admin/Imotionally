@@ -1,0 +1,27 @@
+.page {
+  display: grid;
+  min-height: 100dvh;
+  place-items: center;
+  padding-block: var(--section-space);
+  background: var(--gradient-soft);
+  text-align: center;
+}
+
+.content {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-5);
+  max-width: var(--container-narrow);
+}
+
+.content > p:not(.eyebrow) {
+  max-width: var(--measure);
+}
+
+.eyebrow {
+  color: var(--color-link);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+}

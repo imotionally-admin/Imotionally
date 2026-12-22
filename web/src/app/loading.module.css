@@ -1,0 +1,17 @@
+.content {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin-top: var(--space-8);
+}
+
+@media (max-width: 40em) {
+  .cards {
+    grid-template-columns: 1fr;
+  }
+}

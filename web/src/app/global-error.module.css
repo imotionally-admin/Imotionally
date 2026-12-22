@@ -1,0 +1,31 @@
+.body {
+  min-height: 100dvh;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-body);
+}
+
+.page {
+  display: grid;
+  min-height: 100dvh;
+  justify-items: center;
+  align-content: center;
+  gap: var(--space-5);
+  padding: var(--container-pad);
+  text-align: center;
+}
+
+.page h1 {
+  color: var(--color-heading);
+  font-family: var(--font-heading);
+  font-size: var(--text-h1);
+}
+
+.page h1 strong {
+  font-weight: var(--weight-bold);
+}
+
+.eyebrow {
+  color: var(--color-link);
+  font-weight: var(--weight-bold);
+}

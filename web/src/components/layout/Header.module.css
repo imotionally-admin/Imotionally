@@ -7,17 +7,6 @@
   backdrop-filter: blur(var(--space-3));
 }
 
-.offerBar {
-  display: grid;
-  min-height: var(--offer-bar-height);
-  place-items: center;
-  padding-inline: var(--space-4);
-  background: #300c39;
-  color: #fff;
-  font-size: var(--text-xs);
-  text-align: center;
-}
-
 .inner {
   display: flex;
   align-items: center;

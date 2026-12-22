@@ -1,0 +1,30 @@
+.bar {
+  position: relative;
+  display: flex;
+  min-height: var(--offer-bar-height);
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  padding: var(--space-1) var(--space-12);
+  background: var(--color-action);
+  color: var(--color-on-action);
+  font-size: var(--text-xs);
+  text-align: center;
+}
+
+.close {
+  position: absolute;
+  top: 50%;
+  right: var(--space-3);
+  display: grid;
+  width: var(--space-6);
+  height: var(--space-6);
+  place-items: center;
+  border-radius: 50%;
+  color: inherit;
+  transform: translateY(-50%);
+}
+
+.close:hover {
+  background: color-mix(in srgb, var(--color-on-action) 12%, transparent);
+}

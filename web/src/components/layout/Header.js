@@ -7,6 +7,7 @@ import Icon from "@/components/ui/Icon";
 import BrandLogo from "@/components/ui/BrandLogo";
 import MobileNav from "./MobileNav";
 import SearchPanel from "./SearchPanel";
+import AnnouncementBar from "./AnnouncementBar";
 import { NAV_LINKS } from "@/utils/constants";
 import styles from "./Header.module.css";
 
@@ -26,9 +27,7 @@ export default function Header({ cartCount = 0 }) {
   return (
     <>
       <header className={styles.header}>
-        <div className={styles.offerBar}>
-          <p>Offers and promotions</p>
-        </div>
+        <AnnouncementBar />
         <div className={`container ${styles.inner}`}>
           <Link href="/" className={styles.logo}>
             <BrandLogo priority />
