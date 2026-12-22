@@ -79,12 +79,11 @@
 }
 
 .submit {
-  display: none;
+  display: grid;
   border-radius: var(--radius-sm);
   background: var(--color-action);
   color: var(--color-on-action);
-  opacity: 1;
-  cursor: not-allowed;
+  cursor: pointer;
 }
 
 .close {

@@ -1,5 +1,4 @@
 import Image from "next/image";
-import Link from "next/link";
 import Accordion from "@/components/ui/Accordian";
 import Icon from "@/components/ui/Icon";
 import SectionHeader from "@/components/ui/SectionHeader";
@@ -7,9 +6,11 @@ import Steps from "@/components/home/Steps";
 import faqStyles from "@/components/home/Faq.module.css";
 import storyCtaStyles from "@/components/home/StoryCta.module.css";
 import NewsletterForm from "@/components/layout/NewsletterForm";
-import { formatPrice } from "@/utils/formatPrice";
+import Breadcrumbs from "@/components/ui/Breadcrumbs";
+import BookCard from "./BookCard";
 import BookGallery from "./BookGallery";
-import PersonalizeButton from "./PersonalizeButton";
+import ProductOptions from "./ProductOptions";
+import { BOOK_FORMATS } from "@/lib/data/bookOptions";
 import styles from "./BookDetail.module.css";
 
 const BENEFITS = [
@@ -89,23 +90,54 @@ const ADDITIONAL_BOOK_FAQS = (book) => [
   },
 ];
 
-export default function BookDetail({ book }) {
+function productJsonLd(book) {
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+  const productUrl = new URL(`/books/${book.slug}`, siteUrl).toString();
+  const images = (book.galleryImages ?? [])
+    .map((image) => new URL(image.src, siteUrl).toString());
+  if (images.length === 0 && book.coverImage) {
+    images.push(new URL(book.coverImage, siteUrl).toString());
+  }
+
+  return {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    "@id": `${productUrl}#product`,
+    name: book.title,
+    description: book.description,
+    sku: book.id,
+    image: images,
+    brand: { "@type": "Brand", name: "Imotionally" },
+    url: productUrl,
+    offers: BOOK_FORMATS.map((format) => ({
+      "@type": "Offer",
+      name: format.label,
+      priceCurrency: "INR",
+      price: (format.price / 100).toFixed(2),
+      url: `${productUrl}?format=${encodeURIComponent(format.id)}`,
+    })),
+  };
+}
+
+export default function BookDetail({ book, relatedBooks = [] }) {
+  const structuredData = JSON.stringify(productJsonLd(book)).replace(
+    /</g,
+    "\\u003c",
+  );
+
   return (
     <article className={styles.page}>
+      <script type="application/ld+json">{structuredData}</script>
       <div className={`container ${styles.container}`}>
-        <nav className={styles.breadcrumbs} aria-label="Breadcrumb">
-          <ol role="list">
-            <li>
-              <Link href="/">Home</Link>
-            </li>
-            <li aria-hidden="true">/</li>
-            <li>
-              <Link href="/books">Books</Link>
-            </li>
-            <li aria-hidden="true">/</li>
-            <li aria-current="page">{book.title}</li>
-          </ol>
-        </nav>
+        <div className={styles.breadcrumbs}>
+          <Breadcrumbs
+            items={[
+              { label: "Home", href: "/" },
+              { label: "Books", href: "/books" },
+              { label: book.title },
+            ]}
+          />
+        </div>
 
         <section className={styles.product} aria-labelledby="book-title">
           <div className={styles.galleryArea}>
@@ -131,12 +163,8 @@ export default function BookDetail({ book }) {
                 ))}
               </ul>
 
-              <p id="book-price" className={styles.price}>
-                <span>From</span>
-                <strong>{formatPrice(book.priceFrom)}</strong>
-              </p>
               <div className={styles.personalizeArea}>
-                <PersonalizeButton slug={book.slug} />
+                <ProductOptions slug={book.slug} />
               </div>
               <div id="product-faqs" className={styles.productFaqs}>
                 <Accordion items={BOOK_FAQS(book)} />
@@ -145,6 +173,24 @@ export default function BookDetail({ book }) {
           </div>
         </section>
       </div>
+
+      {relatedBooks.length > 0 ? (
+        <section className={`section ${styles.related}`} aria-labelledby="related-title">
+          <div className="container">
+            <SectionHeader
+              id="related-title"
+              title={<strong className="hl">More stories to love</strong>}
+            />
+            <ul className={styles.relatedGrid} role="list">
+              {relatedBooks.map((relatedBook) => (
+                <li key={relatedBook.id}>
+                  <BookCard book={relatedBook} />
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      ) : null}
 
       <Steps variant="book" />
 

@@ -23,6 +23,7 @@ export default function ReviewStep({
   coverCharacterName,
   selectedCoverColor,
   selectedBookFormat,
+  quantity,
   dedication,
   onEditStep,
   isGeneratingPdf,
@@ -248,6 +249,9 @@ export default function ReviewStep({
                 <strong>
                   {selectedBookFormat.label} · {formatPrice(selectedBookFormat.price)}
                 </strong>
+              </span>
+              <span className={stepStyles.orderChip}>
+                Copies: <strong>{quantity}</strong>
               </span>
             </div>
           </section>

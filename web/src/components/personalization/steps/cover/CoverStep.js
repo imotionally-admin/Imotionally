@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useEffect, useState } from "react";
 import Icon from "@/components/ui/Icon";
 import Modal from "@/components/ui/Modal";
+import { COVER_COLORS, BOOK_FORMATS } from "@/lib/data/bookOptions";
 import { formatPrice } from "@/utils/formatPrice";
 import stepStyles from "./CoverStep.module.css";
 
@@ -14,8 +15,6 @@ const DEDICATION_INFO = {
 };
 
 export default function CoverStep({
-  coverColors,
-  bookFormats,
   coverColorId,
   setCoverColorId,
   bookFormatId,
@@ -33,6 +32,8 @@ export default function CoverStep({
   const [infoTooltip, setInfoTooltip] = useState(null);
   const [zoomedCover, setZoomedCover] = useState(null);
 
+  const coverColors = COVER_COLORS;
+  const bookFormats = BOOK_FORMATS;
   const selectedCoverColor =
     coverColors.find((option) => option.id === coverColorId) ?? coverColors[0];
   const coverCharacterName =

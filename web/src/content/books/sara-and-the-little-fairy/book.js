@@ -83,7 +83,7 @@ const SARA_BOOK = {
   recipients: ["Kids"],
   theme: "Fantasy",
   occasions: ["Birthday"],
-  priceFrom: 20000,
+  priceFrom: 99900,
   featured: true,
   published: true,
   coverImage: "/CoverBook.jpg",

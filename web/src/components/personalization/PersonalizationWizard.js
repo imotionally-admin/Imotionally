@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
   renderNameTokens,
@@ -14,7 +14,7 @@ import styles from "./PersonalizationWizard.module.css";
 import CharacterStep from "./steps/character/CharacterStep";
 import CoverStep from "./steps/cover/CoverStep";
 import ReviewStep from "./steps/review/ReviewStep";
-import { BOOK_FORMATS, COVER_COLORS } from "./steps/cover/options";
+import { BOOK_FORMATS, COVER_COLORS } from "@/lib/data/bookOptions";
 
 const STEPS = [
   { id: "character", label: "Build your character" },
@@ -51,6 +51,8 @@ function isValidPersonalizationDraft(draft, book) {
   if (
     typeof draft.dedication !== "string" ||
     draft.dedication.length > 300 ||
+    (draft.quantity !== undefined &&
+      (!Number.isSafeInteger(draft.quantity) || draft.quantity < 1)) ||
     !draft.characterDetails ||
     typeof draft.characterDetails !== "object" ||
     Array.isArray(draft.characterDetails)
@@ -88,19 +90,29 @@ function isValidPersonalizationDraft(draft, book) {
 
 export default function PersonalizationWizard({ book }) {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const character = book.characters[0];
   const draftStorageKey = `imotionally:personalization-draft:${book.slug}`;
+  const requestedFormatId = searchParams.get("format");
+  const requestedQuantity = Number(searchParams.get("quantity"));
+  const initialFormatId = BOOK_FORMATS.some(
+    (option) => option.id === requestedFormatId,
+  )
+    ? requestedFormatId
+    : BOOK_FORMATS.find((option) => option.id === "soft-cover")?.id ??
+      BOOK_FORMATS[0].id;
+  const initialQuantity =
+    Number.isSafeInteger(requestedQuantity) && requestedQuantity > 0
+      ? requestedQuantity
+      : 1;
   const [step, setStep] = useState(0);
   const [coverColorId, setCoverColorId] = useState(
     () =>
       COVER_COLORS.find((option) => option.color === book.cover.color)?.id ??
       COVER_COLORS[0].id,
   );
-  const [bookFormatId, setBookFormatId] = useState(
-    () =>
-      BOOK_FORMATS.find((option) => option.id === "soft-cover")?.id ??
-      BOOK_FORMATS[0].id,
-  );
+  const [bookFormatId, setBookFormatId] = useState(initialFormatId);
+  const [quantity, setQuantity] = useState(initialQuantity);
   const [coverCharacterId, setCoverCharacterId] = useState(character.id);
   const [characterDetails, setCharacterDetails] = useState(() =>
     createCharacterDetails(book),
@@ -121,6 +133,7 @@ export default function PersonalizationWizard({ book }) {
     initialDraftSignatureRef.current = JSON.stringify({
       coverColorId,
       bookFormatId,
+      quantity,
       coverCharacterId,
       characterDetails,
       dedication,
@@ -166,11 +179,14 @@ export default function PersonalizationWizard({ book }) {
 
     setCoverColorId(draft.coverColorId);
     setBookFormatId(draft.bookFormatId);
+    setQuantity(draft.quantity ?? initialQuantity);
     setCoverCharacterId(draft.coverCharacterId);
     setCharacterDetails(draft.characterDetails);
     setDedication(draft.dedication);
-    setSavedDraftSignature(JSON.stringify(draft));
-  }, [book, draftStorageKey]);
+    setSavedDraftSignature(
+      JSON.stringify({ ...draft, quantity: draft.quantity ?? initialQuantity }),
+    );
+  }, [book, draftStorageKey, initialQuantity]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
   const primaryCharacterDetails = characterDetails[character.id];
@@ -209,6 +225,7 @@ export default function PersonalizationWizard({ book }) {
   const currentDraft = {
     coverColorId,
     bookFormatId,
+    quantity,
     coverCharacterId,
     characterDetails,
     dedication,
@@ -355,8 +372,6 @@ export default function PersonalizationWizard({ book }) {
     if (step === 1) {
       return (
         <CoverStep
-          coverColors={COVER_COLORS}
-          bookFormats={BOOK_FORMATS}
           coverColorId={coverColorId}
           setCoverColorId={setCoverColorId}
           bookFormatId={bookFormatId}
@@ -384,6 +399,7 @@ export default function PersonalizationWizard({ book }) {
         coverCharacterName={coverCharacterName}
         selectedCoverColor={selectedCoverColor}
         selectedBookFormat={selectedBookFormat}
+        quantity={quantity}
         dedication={dedication}
         onEditStep={setStep}
         isGeneratingPdf={isGeneratingPdf}

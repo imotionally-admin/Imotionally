@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import BookCard from "@/components/books/BookCard";
+import { matchesBookSearch } from "@/lib/books/searchBooks";
 import { AUDIENCES, OCCASIONS } from "@/lib/content/home";
 import styles from "./BooksCatalog.module.css";
 
@@ -11,18 +13,22 @@ const DESKTOP_FILTERS_QUERY = "(min-width: 56em)";
 const SORT_OPTIONS = [
   { value: "featured", label: "Featured" },
   { value: "relevance", label: "Most relevant" },
-  { value: "best-selling", label: "Best selling" },
   { value: "price-ascending", label: "Price: low to high" },
   { value: "price-descending", label: "Price: high to low" },
   { value: "title", label: "Name" },
-  { value: "new-arrivals", label: "New arrivals (Date, new to old)" },
 ];
 const FILTER_GROUPS = [
   {
-    key: "recipient",
-    label: "By Recipient",
-    field: "recipients",
-    values: AUDIENCES.map(({ label }) => label),
+    key: "age",
+    label: "By Age",
+    field: "ageGroup",
+    values: null,
+  },
+  {
+    key: "theme",
+    label: "By Theme",
+    field: "theme",
+    values: null,
   },
   {
     key: "occasion",
@@ -30,47 +36,56 @@ const FILTER_GROUPS = [
     field: "occasions",
     values: OCCASIONS.map(({ label }) => label),
   },
-  { key: "vibe", label: "By Vibe", field: "theme" },
+  {
+    key: "recipient",
+    label: "By Recipient",
+    field: "recipients",
+    values: AUDIENCES.map(({ label }) => label),
+  },
 ];
 
-const EMPTY_FILTERS = {
-  recipient: [],
-  occasion: [],
-  vibe: [],
-};
+const EMPTY_FILTERS = Object.fromEntries(
+  FILTER_GROUPS.map(({ key }) => [key, []]),
+);
+
+function readFilters(params) {
+  return Object.fromEntries(
+    FILTER_GROUPS.map(({ key }) => [key, params.getAll(key)]),
+  );
+}
 
 export default function BooksCatalog({ books }) {
   const searchParams = useSearchParams();
-  const selectedRecipient = searchParams.get("recipient");
-  const selectedOccasion = searchParams.get("occasion");
+  const queryString = searchParams.toString();
 
   return (
     <BooksCatalogContent
-      key={`${selectedRecipient ?? ""}:${selectedOccasion ?? ""}`}
+      key={queryString}
       books={books}
-      selectedRecipient={selectedRecipient}
-      selectedOccasion={selectedOccasion}
+      queryString={queryString}
     />
   );
 }
 
-function BooksCatalogContent({ books, selectedRecipient, selectedOccasion }) {
+function BooksCatalogContent({ books, queryString }) {
+  const router = useRouter();
+  const pathname = usePathname();
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [sortMenuOpen, setSortMenuOpen] = useState(false);
   const [collapsedFilterGroups, setCollapsedFilterGroups] = useState({});
-  const [filters, setFilters] = useState(() => ({
-    ...EMPTY_FILTERS,
-    recipient: FILTER_GROUPS[0].values.includes(selectedRecipient) ? [selectedRecipient] : [],
-    occasion: FILTER_GROUPS[1].values.includes(selectedOccasion) ? [selectedOccasion] : [],
-  }));
-  const [draftFilters, setDraftFilters] = useState(() => ({
-    ...EMPTY_FILTERS,
-    recipient: FILTER_GROUPS[0].values.includes(selectedRecipient) ? [selectedRecipient] : [],
-    occasion: FILTER_GROUPS[1].values.includes(selectedOccasion) ? [selectedOccasion] : [],
-  }));
-  const [sortBy, setSortBy] = useState("featured");
+  const params = new URLSearchParams(queryString);
+  const [filters, setFilters] = useState(() => readFilters(params));
+  const [draftFilters, setDraftFilters] = useState(() => readFilters(params));
+  const [sortBy, setSortBy] = useState(() =>
+    SORT_OPTIONS.some((option) => option.value === params.get("sort"))
+      ? params.get("sort")
+      : "featured",
+  );
+  const searchQuery = params.get("q") ?? "";
   const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE_BOOKS);
   const filterRef = useRef(null);
+  const filterDialogRef = useRef(null);
+  const filterToggleRef = useRef(null);
   const sortRef = useRef(null);
 
   useEffect(() => {
@@ -107,29 +122,76 @@ function BooksCatalogContent({ books, selectedRecipient, selectedOccasion }) {
     };
   }, [filtersOpen, sortMenuOpen]);
 
+  useEffect(() => {
+    if (!filtersOpen || !filterDialogRef.current) return undefined;
+
+    const dialog = filterDialogRef.current;
+    const filterToggle = filterToggleRef.current;
+    const focusable = dialog.querySelectorAll(
+      'button:not(:disabled), input:not(:disabled), [href], select:not(:disabled)',
+    );
+    focusable[0]?.focus();
+
+    function trapFocus(event) {
+      if (event.key !== "Tab") return;
+      const currentFocusable = dialog.querySelectorAll(
+        'button:not(:disabled), input:not(:disabled), [href], select:not(:disabled)',
+      );
+      if (!currentFocusable.length) return;
+
+      const first = currentFocusable[0];
+      const last = currentFocusable[currentFocusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+
+    document.addEventListener("keydown", trapFocus);
+    return () => {
+      document.removeEventListener("keydown", trapFocus);
+      filterToggle?.focus();
+    };
+  }, [filtersOpen]);
+
   const filterGroups = useMemo(
     () =>
       FILTER_GROUPS.map((group) => ({
         ...group,
         values:
           group.values ??
-          [...new Set(books.map((book) => book[group.field]).filter(Boolean))].sort((first, second) =>
-            first.localeCompare(second),
-          ),
+          [
+            ...new Set(
+              books
+                .flatMap((book) =>
+                  Array.isArray(book[group.field])
+                    ? book[group.field]
+                    : [book[group.field]],
+                )
+                .filter(Boolean),
+            ),
+          ].sort((first, second) => first.localeCompare(second)),
       })),
     [books],
   );
 
   const filteredBooks = useMemo(() => {
-    const matchesFilters = books.filter((book) =>
-      filterGroups.every((group) => {
-        const selected = filters[group.key];
-        const value = book[group.field];
-        return (
-          selected.length === 0 ||
-          (Array.isArray(value) ? selected.some((filter) => value.includes(filter)) : selected.includes(value))
-        );
-      }),
+    const matchesFilters = books.filter(
+      (book) =>
+        matchesBookSearch(book, searchQuery) &&
+        filterGroups.every((group) => {
+          const selected = filters[group.key];
+          const value = book[group.field];
+          return (
+            selected.length === 0 ||
+            (Array.isArray(value)
+              ? selected.some((filter) => value.includes(filter))
+              : selected.includes(value))
+          );
+        }),
     );
 
     if (sortBy === "price-ascending") {
@@ -144,20 +206,40 @@ function BooksCatalogContent({ books, selectedRecipient, selectedOccasion }) {
       return [...matchesFilters].sort((first, second) => first.title.localeCompare(second.title));
     }
 
+    if (sortBy === "featured") {
+      return [...matchesFilters].sort(
+        (first, second) => Number(second.featured) - Number(first.featured),
+      );
+    }
+
     if (sortBy === "relevance") {
-      return [...matchesFilters].sort((first, second) => Number(second.featured) - Number(first.featured));
-    }
-
-    if (sortBy === "best-selling") {
-      return [...matchesFilters];
-    }
-
-    if (sortBy === "new-arrivals") {
-      return [...matchesFilters].reverse();
+      const normalizedQuery = searchQuery.trim().toLocaleLowerCase();
+      return [...matchesFilters].sort(
+        (first, second) =>
+          Number(second.title.toLocaleLowerCase().includes(normalizedQuery)) -
+          Number(first.title.toLocaleLowerCase().includes(normalizedQuery)) ||
+          Number(second.featured) - Number(first.featured),
+      );
     }
 
     return matchesFilters;
-  }, [books, filterGroups, filters, sortBy]);
+  }, [books, filterGroups, filters, searchQuery, sortBy]);
+
+  function navigateWith(nextFilters, nextSort = sortBy) {
+    const nextParams = new URLSearchParams(queryString);
+    FILTER_GROUPS.forEach(({ key }) => nextParams.delete(key));
+    FILTER_GROUPS.forEach(({ key }) => {
+      nextFilters[key].forEach((value) => nextParams.append(key, value));
+    });
+
+    if (nextSort === "featured") nextParams.delete("sort");
+    else nextParams.set("sort", nextSort);
+
+    const query = nextParams.toString();
+    router.replace(query ? `${pathname}?${query}` : pathname, {
+      scroll: false,
+    });
+  }
 
   function toggleFilter(group, value) {
     const selected = new Set(draftFilters[group]);
@@ -170,6 +252,7 @@ function BooksCatalogContent({ books, selectedRecipient, selectedOccasion }) {
     if (window.matchMedia(DESKTOP_FILTERS_QUERY).matches) {
       setFilters(nextFilters);
       setVisibleCount(INITIAL_VISIBLE_BOOKS);
+      navigateWith(nextFilters);
     }
   }
 
@@ -177,12 +260,14 @@ function BooksCatalogContent({ books, selectedRecipient, selectedOccasion }) {
     setDraftFilters(EMPTY_FILTERS);
     setFilters(EMPTY_FILTERS);
     setVisibleCount(INITIAL_VISIBLE_BOOKS);
+    navigateWith(EMPTY_FILTERS);
   }
 
   function applyFilters() {
     setFilters(draftFilters);
     setVisibleCount(INITIAL_VISIBLE_BOOKS);
     setFiltersOpen(false);
+    navigateWith(draftFilters);
   }
 
   function toggleFilterGroup(group) {
@@ -205,6 +290,7 @@ function BooksCatalogContent({ books, selectedRecipient, selectedOccasion }) {
         <legend className={styles.filterTitle}>
           {mobile ? (
             <button
+              ref={filterToggleRef}
               type="button"
               className={styles.filterGroupToggle}
               aria-expanded={!collapsed}
@@ -283,11 +369,17 @@ function BooksCatalogContent({ books, selectedRecipient, selectedOccasion }) {
             />
 
             <div
+              ref={filterDialogRef}
               id="book-catalog-filters"
+              role={filtersOpen ? "dialog" : undefined}
+              aria-modal={filtersOpen ? true : undefined}
+              aria-labelledby={filtersOpen ? "book-filter-heading" : undefined}
               className={`${styles.filterContent} ${filtersOpen ? styles.filterContentOpen : ""}`}
             >
               <div className={styles.filterHeader}>
-                <h2 className={styles.filterHeading}>Filters</h2>
+                <h2 id="book-filter-heading" className={styles.filterHeading}>
+                  Filters
+                </h2>
                 <div className={styles.filterHeaderActions}>
                   <button type="button" className={styles.clearButton} onClick={clearFilters}>
                     Clear filters
@@ -324,7 +416,13 @@ function BooksCatalogContent({ books, selectedRecipient, selectedOccasion }) {
               <label className={styles.sortControl}>
                 <span>Sort by</span>
                 <span className={styles.sortSelect}>
-                  <select value={sortBy} onChange={(event) => setSortBy(event.target.value)}>
+                  <select
+                    value={sortBy}
+                    onChange={(event) => {
+                      setSortBy(event.target.value);
+                      navigateWith(filters, event.target.value);
+                    }}
+                  >
                     {SORT_OPTIONS.map((option) => (
                       <option key={option.value} value={option.value}>
                         {option.label}
@@ -386,6 +484,7 @@ function BooksCatalogContent({ books, selectedRecipient, selectedOccasion }) {
                       onClick={() => {
                         setSortBy(option.value);
                         setSortMenuOpen(false);
+                        navigateWith(filters, option.value);
                       }}
                     >
                       {option.label}
@@ -396,6 +495,10 @@ function BooksCatalogContent({ books, selectedRecipient, selectedOccasion }) {
             </div>
 
             <div className={styles.results}>
+              <p className={styles.resultCount} aria-live="polite">
+                {filteredBooks.length}{" "}
+                {filteredBooks.length === 1 ? "book" : "books"} found
+              </p>
               {visibleBooks.length > 0 ? (
                 <ul role="list" className={styles.grid}>
                   {visibleBooks.map((book, index) => (
@@ -405,9 +508,20 @@ function BooksCatalogContent({ books, selectedRecipient, selectedOccasion }) {
                   ))}
                 </ul>
               ) : (
-                <p className={styles.emptyState} role="status">
-                  No books match these filters. Try clearing one or more options.
-                </p>
+                <div className={styles.emptyState} role="status">
+                  <p>No books match your search and filters.</p>
+                  <p>Try a different search or clear the selected filters.</p>
+                  {hasActiveFilters ? (
+                    <button
+                      type="button"
+                      className={styles.clearResults}
+                      onClick={clearFilters}
+                    >
+                      Clear filters
+                    </button>
+                  ) : null}
+                  {searchQuery ? <Link href="/books">Clear search</Link> : null}
+                </div>
               )}
 
               {visibleBooks.length === INITIAL_VISIBLE_BOOKS && visibleBooks.length < filteredBooks.length && (

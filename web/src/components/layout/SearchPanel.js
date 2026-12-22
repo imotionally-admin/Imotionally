@@ -51,15 +51,16 @@ export default function SearchPanel({ id, open, onClose }) {
           Search our store
         </h1>
         <div className={styles.toolbar}>
-          <form className={styles.searchForm} onSubmit={(event) => event.preventDefault()}>
+          <form action="/search" className={styles.searchForm} onSubmit={onClose}>
             <Icon name="search" className={styles.leadingIcon} />
             <input
               ref={inputRef}
               type="search"
+              name="q"
               placeholder="Search our store"
-              aria-label="Search our store"
+              aria-label="Search books"
             />
-            <button type="submit" className={styles.submit} aria-label="Search" disabled>
+            <button type="submit" className={styles.submit} aria-label="Search">
               <Icon name="search" />
             </button>
           </form>

@@ -13,8 +13,24 @@ Implemented the system-page and shared-component foundation:
 - Breadcrumbs component that renders BreadcrumbList JSON-LD.
 - Session-expired page.
 
+## Phase 2 status
+
+Completed the catalogue and product-detail increment:
+
+- `/books` supports URL-backed age, theme, and occasion filters, sorting,
+  result counts, empty states, and a keyboard-operable mobile filter drawer.
+- `/search` supports query-based book search, empty results, and loading UI.
+- Search is entered from the global header search panel.
+- Search terms match across titles, descriptions, age ranges, themes,
+  recipients, and occasions.
+- Book detail pages include a gallery, per-format INR prices, quantity
+  selection carried into the personalization draft, related books, Product
+  JSON-LD, and canonical/Open Graph metadata.
+- Book formats and cover colours now share their values through
+  `src/lib/data/bookOptions.js`.
+
 Existing public routes retained: `/`, `/books`, `/books/[slug]`, and
-`/books/[slug]/personalize`. Added `/session-expired`.
+`/books/[slug]/personalize`. Added `/session-expired` and `/search`.
 
 ## Decisions and assumptions
 
@@ -29,13 +45,16 @@ Existing public routes retained: `/`, `/books`, `/books/[slug]`, and
   configured yet.
 - The announcement currently uses the requested sample message until shipping
   and promotion copy is finalized.
+- Book-format prices are shared placeholder data for the current local catalogue;
+  move them to each book record when per-book pricing is introduced.
 
 ## Copy and functionality still to supply
 
 - Confirm real shipping timing, promotion eligibility, and coupon terms.
 - Supply approved maintenance, error, and 404 copy if it differs from the
   placeholders.
-- The catalogue search form currently targets `/books`; full search behavior
-  and `/search` are part of the catalogue phase.
-- The remaining catalogue, auth, cart, checkout/order, account, content, SEO,
-  security-header, cache-audit, and end-to-end QA phases are not implemented.
+- `dynamicParams` remains enabled by Next.js default for book slugs; explicitly
+  exporting the setting is incompatible with this repository's
+  `cacheComponents` configuration.
+- Auth, cart, checkout/order, account, content, SEO/security-header audit, and
+  end-to-end QA phases are not implemented.

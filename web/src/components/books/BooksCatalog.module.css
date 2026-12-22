@@ -351,9 +351,28 @@
 }
 
 .emptyState {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
   padding-block: var(--space-8);
   color: var(--color-text-muted);
   text-align: center;
+}
+
+.resultCount {
+  margin-bottom: var(--space-4);
+  color: var(--color-text-muted);
+  font-size: var(--text-p3);
+}
+
+.clearResults {
+  color: var(--color-link);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.clearResults:hover {
+  color: var(--color-link-hover);
 }
 
 .viewMore {

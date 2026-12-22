@@ -21,7 +21,7 @@ export default function NotFound() {
         <p className={styles.description}>
           We couldn’t find that page. Search for a book or head back to explore.
         </p>
-        <form action="/books" className={styles.search}>
+        <form action="/search" className={styles.search}>
           <Input
             type="search"
             name="q"
