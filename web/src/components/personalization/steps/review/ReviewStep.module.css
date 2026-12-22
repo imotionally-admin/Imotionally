@@ -61,13 +61,12 @@
 }
 
 .pageArtwork img {
-  object-fit: cover;
+  object-fit: contain;
 }
 
-.pageText {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
+.pageArtwork {
+  position: relative;
+  container-type: inline-size;
 }
 
 .pageText p {
@@ -75,6 +74,7 @@
   overflow: hidden;
   margin: 0;
   line-height: 1.2;
+  white-space: pre-line;
   overflow-wrap: anywhere;
 }
 
@@ -264,6 +264,16 @@
   overflow-wrap: anywhere;
 }
 
+.orderPdfActions {
+  display: flex;
+  flex: 0 0 auto;
+}
+
+.orderPdfButton {
+  width: 100%;
+  min-height: 2.5rem;
+}
+
 .mobileReviewHeader,
 .mobilePreviewHeading {
   display: none;
@@ -425,5 +435,9 @@
     max-height: 9rem;
     padding: 0;
     background: var(--color-white);
+  }
+
+  .orderPdfActions {
+    padding-top: var(--space-3);
   }
 }

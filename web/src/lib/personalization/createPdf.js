@@ -1,14 +1,16 @@
 import { jsPDF } from "jspdf";
 import {
+  boxPtToPixels,
+  getCanvasSize,
   getCharacterPortraitPath,
+  getDesignToPixelTransform,
   getPageArtworkPath,
   getPageTextLayout,
-  renderNameTokens,
-  splitTextIntoBlocks,
+  getPlacementText,
+  getTextPlacement,
 } from "./render";
 
-const PDF_WIDTH = 720;
-const PDF_MAX_IMAGE_WIDTH = 1600;
+const PDF_PX_PER_PT = 3;
 const JPEG_QUALITY = 0.82;
 
 function loadImage(src) {
@@ -33,7 +35,7 @@ function createCanvas(width, height) {
   return { canvas, context };
 }
 
-function wrapText(context, text, maxWidth) {
+function wrapParagraph(context, text, maxWidth) {
   const lines = [];
   let line = "";
 
@@ -52,6 +54,15 @@ function wrapText(context, text, maxWidth) {
   }
 
   return lines;
+}
+
+function wrapText(context, text, maxWidth) {
+  return String(text)
+    .split("\n")
+    .flatMap((paragraph) => {
+      const lines = wrapParagraph(context, paragraph, maxWidth);
+      return lines.length ? lines : [""];
+    });
 }
 
 function drawTextPanel(context, text, width, height) {
@@ -92,49 +103,45 @@ function drawTextPanel(context, text, width, height) {
   });
 }
 
-function drawPageText(context, placements, textBlocks, defaults, sourceCanvas) {
-  const scaleX = context.canvas.width / sourceCanvas.widthPx;
-  const scaleY = context.canvas.height / sourceCanvas.heightPx;
-  context.fillStyle = defaults.color;
-  context.textAlign = defaults.align;
+function drawPageText(context, placements, characters, sourceCanvas) {
+  const transform = getDesignToPixelTransform(
+    sourceCanvas,
+    context.canvas.width,
+    context.canvas.height,
+  );
   context.textBaseline = "top";
 
-  placements.forEach((placement, index) => {
-    const box = placement.boxPx
-      ? {
-          x: placement.boxPx.x * scaleX,
-          y: placement.boxPx.y * scaleY,
-          w: placement.boxPx.w * scaleX,
-          h: placement.boxPx.h * scaleY,
-        }
-      : {
-          x: (placement.boxPct.x / 100) * context.canvas.width,
-          y: (placement.boxPct.y / 100) * context.canvas.height,
-          w: (placement.boxPct.w / 100) * context.canvas.width,
-          h: (placement.boxPct.h / 100) * context.canvas.height,
-        };
-    let fontSize = (defaults.sizePt * context.canvas.width) / PDF_WIDTH;
-    let lines;
+  placements.forEach((placement) => {
+    const align = placement.align;
+    const valign = placement.valign;
+    const lineHeightRatio =
+      (placement.lineHeightPt ?? placement.sizePt * 1.2) / placement.sizePt;
+    const box = boxPtToPixels(placement.boxPt, transform);
+    const fontSize = placement.sizePt * transform.scale;
+    const text = getPlacementText(placement, characters);
 
-    do {
-      context.font = `${fontSize}px "${defaults.fontFamily}", serif`;
-      lines = wrapText(context, textBlocks[index], box.w);
-      if (lines.length * fontSize * 1.2 <= box.h || fontSize <= 1) {
-        break;
-      }
-      fontSize = Math.max(1, fontSize * 0.9);
-    } while (true);
+    context.fillStyle = placement.color;
+    context.textAlign = align;
+    context.font = `${fontSize}px "${placement.fontFamily}", serif`;
 
+    const lines = wrapText(context, text, box.w);
+    const blockHeight = lines.length * fontSize * lineHeightRatio;
+    const startY =
+      valign === "bottom"
+        ? box.y + box.h - blockHeight
+        : valign === "middle"
+          ? box.y + (box.h - blockHeight) / 2
+          : box.y;
     const x =
-      defaults.align === "center"
+      align === "center"
         ? box.x + box.w / 2
-        : defaults.align === "right"
+        : align === "right"
           ? box.x + box.w
           : box.x;
 
     lines.forEach((line, lineIndex) => {
-      const y = box.y + lineIndex * fontSize * 1.2;
-      context.fillText(line, x, y, box.w);
+      const y = startY + lineIndex * fontSize * lineHeightRatio;
+      context.fillText(line, x, y);
     });
   });
 }
@@ -220,15 +227,13 @@ export async function downloadPersonalizedPdf({
   const firstPageImage = await loadImage(
     getPageArtworkPath(book, selection, book.storyPages[0]),
   );
-  const pixelWidth = Math.min(PDF_MAX_IMAGE_WIDTH, firstPageImage.naturalWidth);
-  const pixelHeight = Math.round(
-    (pixelWidth * firstPageImage.naturalHeight) / firstPageImage.naturalWidth,
-  );
-  const pageHeight = (PDF_WIDTH * pixelHeight) / pixelWidth;
+  const { widthPt, heightPt } = getCanvasSize(getTextPlacement(book).canvas);
+  const pixelWidth = Math.round(widthPt * PDF_PX_PER_PT);
+  const pixelHeight = Math.round(heightPt * PDF_PX_PER_PT);
   const pdf = new jsPDF({
-    orientation: "landscape",
+    orientation: widthPt >= heightPt ? "landscape" : "portrait",
     unit: "pt",
-    format: [PDF_WIDTH, pageHeight],
+    format: [widthPt, heightPt],
     compress: true,
   });
   let isFirstPage = true;
@@ -237,8 +242,8 @@ export async function downloadPersonalizedPdf({
   addCanvasPage(
     pdf,
     createCoverCanvas(book, title, portrait, pixelWidth, pixelHeight),
-    PDF_WIDTH,
-    pageHeight,
+    widthPt,
+    heightPt,
     isFirstPage,
   );
   isFirstPage = false;
@@ -247,8 +252,8 @@ export async function downloadPersonalizedPdf({
     addCanvasPage(
       pdf,
       createDedicationCanvas(dedication, sender, pixelWidth, pixelHeight),
-      PDF_WIDTH,
-      pageHeight,
+      widthPt,
+      heightPt,
       isFirstPage,
     );
   }
@@ -258,24 +263,18 @@ export async function downloadPersonalizedPdf({
       page === book.storyPages[0]
         ? firstPageImage
         : await loadImage(getPageArtworkPath(book, selection, page));
-    const canvasWidth = Math.min(PDF_MAX_IMAGE_WIDTH, image.naturalWidth);
-    const canvasHeight = Math.round(
-      (canvasWidth * image.naturalHeight) / image.naturalWidth,
-    );
-    const { canvas, context } = createCanvas(canvasWidth, canvasHeight);
-    context.drawImage(image, 0, 0, canvasWidth, canvasHeight);
-    const textLayout = getPageTextLayout(page);
-    const text = renderNameTokens(textLayout.script ?? page.text, [
-      { id: book.characters[0].id, name },
-    ]);
+    const { canvas, context } = createCanvas(pixelWidth, pixelHeight);
+    context.fillStyle = "#ffffff";
+    context.fillRect(0, 0, pixelWidth, pixelHeight);
+    drawImageContain(context, image, 0, 0, pixelWidth, pixelHeight);
+    const textLayout = getPageTextLayout(book, page);
     drawPageText(
       context,
       textLayout.placements,
-      splitTextIntoBlocks(text, textLayout.placements.length),
-      textLayout.defaults,
+      [{ id: book.characters[0].id, name }],
       textLayout.canvas,
     );
-    addCanvasPage(pdf, canvas, PDF_WIDTH, pageHeight, isFirstPage);
+    addCanvasPage(pdf, canvas, widthPt, heightPt, isFirstPage);
     isFirstPage = false;
   }
 

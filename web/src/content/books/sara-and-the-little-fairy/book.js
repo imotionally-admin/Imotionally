@@ -1,3 +1,5 @@
+import textPlacement from "../../../../public/book/textplacement.json";
+
 const ART_ROOT = "/book";
 
 const skinTones = [
@@ -111,22 +113,9 @@ const SARA_BOOK = {
       hairStyles,
       appearance: ["skinTone", "hairColour", "hairStyle"],
     },
-    {
-      id: "c2",
-      label: "Friend",
-      gender: "both",
-      genderLabelStyle: "child",
-      nameField: {
-        minLength: 2,
-        maxLength: 10,
-      },
-      skinTones,
-      hairColours,
-      hairStyles,
-      appearance: ["skinTone", "hairColour", "hairStyle"],
-    },
   ],
   storyPages,
+  textPlacement,
 };
 
 export default SARA_BOOK;

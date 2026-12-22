@@ -1,13 +1,16 @@
 import { describe, expect, it } from "vitest";
 import SARA_BOOK from "../../content/books/sara-and-the-little-fairy/book";
 import {
+  boxPtToPixels,
   getCharacterPortraitPath,
+  getDesignToPixelTransform,
   getPageArtworkPath,
   getPageTextLayout,
-  getTextFontScale,
+  getPlacementBox,
+  getPlacementStyle,
+  getPlacementText,
   getVariantKey,
   renderNameTokens,
-  splitTextIntoBlocks,
   validateRecipientName,
 } from "./render";
 
@@ -48,66 +51,95 @@ describe("book artwork selection", () => {
   });
 });
 
-describe("story text placement", () => {
-  it("supports British spelling for centered text alignment", () => {
-    expect(getPageTextLayout(SARA_BOOK.storyPages[0]).defaults.align).toBe("center");
+describe("name line placement", () => {
+  const firstPage = SARA_BOOK.storyPages[0];
+
+  it("merges the default typography into each line", () => {
+    const [placement] = getPageTextLayout(SARA_BOOK, firstPage).placements;
+
+    expect(placement.id).toBe("p1-text");
+    expect(placement.align).toBe("center");
+    expect(placement.fontFamily).toBe("Book Antiqua");
+    expect(placement.sizePt).toBe(18);
+    expect(placement.lineHeightPt).toBe(22);
+    expect(placement.color).toBe("#ffffff");
   });
 
-  it("only reduces the configured font size when text would overflow its box", () => {
-    const layout = getPageTextLayout(SARA_BOOK.storyPages[0]);
-    const smallTextBox = { w: 6000, h: 4000 };
-    const tightTextBox = { w: 500, h: 100 };
+  it("uses the canvas of the client's first spread", () => {
+    const { canvas } = getPageTextLayout(SARA_BOOK, firstPage);
 
-    expect(
-      getTextFontScale("Short line.", smallTextBox, layout.defaults, layout.canvas),
-    ).toBe(1);
-    expect(
-      getTextFontScale("A much longer line of copy that needs to wrap several times.", tightTextBox, layout.defaults, layout.canvas),
-    ).toBeLessThan(1);
+    expect(canvas).toMatchObject({
+      widthPx: 2560,
+      heightPx: 1280,
+      widthPt: 1280,
+      heightPt: 640,
+    });
   });
 
-  it("uses the page script and replaces its recipient name token", () => {
-    const pageLayout = getPageTextLayout(SARA_BOOK.storyPages[0]);
-    const personalizedScript = renderNameTokens(pageLayout.script, [
-      { id: "c1", name: "Amara" },
-    ]);
+  it("converts the client point box to percentages of the page", () => {
+    const layout = getPageTextLayout(SARA_BOOK, firstPage);
+    const box = getPlacementBox(layout.placements[0], layout.canvas);
 
-    expect(personalizedScript).toContain("Amara loved fairy stories.");
-    expect(personalizedScript).not.toContain("{{c1.name}}");
+    expect(box.x).toBeCloseTo(12.3047, 3);
+    expect(box.y).toBeCloseTo(59.8438, 3);
+    expect(box.w).toBeCloseTo(23.4375, 3);
+    expect(box.h).toBeCloseTo(3.4375, 3);
   });
 
-  it("splits page-three script at the sentence boundary between text boxes", () => {
-    const pageLayout = getPageTextLayout(SARA_BOOK.storyPages[2]);
-    const blocks = splitTextIntoBlocks(pageLayout.script, pageLayout.placements.length);
+  it("places later pages from the same point canvas, not the artwork pixel size", () => {
+    const layout = getPageTextLayout(SARA_BOOK, SARA_BOOK.storyPages[1]);
+    const box = getPlacementBox(layout.placements[0], layout.canvas);
 
-    expect(blocks[0]).toMatch(/But she looked sad\.$/);
-    expect(blocks[1]).toMatch(/^“My magic is gone,” she whispered\./);
-    expect(blocks[1]).not.toContain("whispered.Sara");
+    expect(layout.placements[0].id).toBe("p2-text");
+    expect(box.x).toBeCloseTo(70.418, 3);
+    expect(box.y).toBeCloseTo(29.109, 3);
+    expect(box.w).toBeCloseTo(25.571, 3);
+    expect(box.h).toBeCloseTo(10.128, 3);
   });
 
-  it("uses configured boxes and splits page copy across multiple placements", () => {
-    const pageLayout = getPageTextLayout(SARA_BOOK.storyPages[2]);
+  it("maps client points onto the actual artwork pixels", () => {
+    const layout = getPageTextLayout(SARA_BOOK, SARA_BOOK.storyPages[0]);
+    const transform = getDesignToPixelTransform(layout.canvas, 8500, 4250);
+    const box = boxPtToPixels(layout.placements[0].boxPt, transform);
 
-    expect(pageLayout.placements.map(({ id }) => id)).toEqual([
-      "p3-para-1",
-      "p3-para-2",
-    ]);
-    expect(
-      splitTextIntoBlocks(
-        "One morning, Sara found something tiny shining in the grass. It was a little fairy!",
-        pageLayout.placements.length,
-      ),
-    ).toEqual([
-      "One morning, Sara found something tiny shining in the grass.",
-      "It was a little fairy!",
-    ]);
+    expect(transform.scale).toBeCloseTo(8500 / 1280, 5);
+    expect(transform.offsetX).toBeCloseTo(0, 5);
+    expect(transform.offsetY).toBeCloseTo(0, 5);
+    expect(box.x).toBeCloseTo(157.5 * (8500 / 1280), 3);
+    expect(box.y).toBeCloseTo(383 * (8500 / 1280), 3);
+    expect(layout.placements[0].sizePt * transform.scale).toBeCloseTo(
+      18 * (8500 / 1280),
+      3,
+    );
   });
 
-  it("uses the default box for pages without explicit placement data", () => {
-    const pageLayout = getPageTextLayout(SARA_BOOK.storyPages[3]);
+  it("reads nested page-3 lines from the book textPlacement", () => {
+    const layout = getPageTextLayout(SARA_BOOK, SARA_BOOK.storyPages[2]);
 
-    expect(pageLayout.placements).toEqual([
-      { id: "p04-text", boxPct: { x: 10, y: 72, w: 80, h: 20 } },
-    ]);
+    expect(layout.placements.map(({ id }) => id)).toEqual(["p3-text"]);
+    expect(getPlacementText(layout.placements[0], [{ id: "c1", name: "Amara" }])).toBe(
+      "Amara gently asked,\n“Can I help you?”",
+    );
+  });
+
+  it("scales font size and line height with the page and never shrinks them", () => {
+    const layout = getPageTextLayout(SARA_BOOK, firstPage);
+    const style = getPlacementStyle(layout.placements[0], layout.canvas);
+
+    expect(style.fontSize.endsWith("cqw")).toBe(true);
+    expect(parseFloat(style.fontSize)).toBeCloseTo(1.40625, 5);
+    expect(style.lineHeight).toBeCloseTo(22 / 18, 5);
+  });
+
+  it("fills the recipient name into the line template", () => {
+    const [placement] = getPageTextLayout(SARA_BOOK, firstPage).placements;
+
+    expect(getPlacementText(placement, [{ id: "c1", name: "Amara" }])).toBe(
+      "Amara loved fairy stories.",
+    );
+  });
+
+  it("returns no lines for pages without name text", () => {
+    expect(getPageTextLayout(SARA_BOOK, { id: "p99", artwork: 99 }).placements).toEqual([]);
   });
 });

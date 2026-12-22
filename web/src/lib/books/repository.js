@@ -1,9 +1,11 @@
-import SARA_BOOK from "@/content/books/sara-and-the-little-fairy/book";
+import { getLocalBooks } from "./localBooks";
 
-const BOOKS = [SARA_BOOK];
+function loadBooks() {
+  return getLocalBooks();
+}
 
 export function getCatalogBooks() {
-  return BOOKS.map((book) => ({
+  return loadBooks().map((book) => ({
     id: book.id,
     slug: book.slug,
     title: book.title,
@@ -21,9 +23,9 @@ export function getCatalogBooks() {
 }
 
 export function getBookManifest(slug) {
-  return BOOKS.find((book) => book.slug === slug) ?? null;
+  return loadBooks().find((book) => book.slug === slug) ?? null;
 }
 
 export function getPersonalizableBookSlugs() {
-  return BOOKS.map((book) => book.slug);
+  return loadBooks().map((book) => book.slug);
 }

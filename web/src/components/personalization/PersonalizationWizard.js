@@ -107,8 +107,6 @@ export default function PersonalizationWizard({ book }) {
   );
   const [openCharacterIndex, setOpenCharacterIndex] = useState(null);
   const [dedication, setDedication] = useState("");
-  const [showDedicationError, setShowDedicationError] = useState(false);
-  const [artworkDimensionsByPage, setArtworkDimensionsByPage] = useState({});
   const [showValidationErrors, setShowValidationErrors] = useState(false);
   const [showExitConfirmation, setShowExitConfirmation] = useState(false);
   const [draftSaveError, setDraftSaveError] = useState("");
@@ -347,8 +345,6 @@ export default function PersonalizationWizard({ book }) {
         selectedCoverColor={selectedCoverColor}
         selectedBookFormat={selectedBookFormat}
         dedication={dedication}
-        artworkDimensionsByPage={artworkDimensionsByPage}
-        setArtworkDimensionsByPage={setArtworkDimensionsByPage}
         onEditStep={setStep}
         isGeneratingPdf={isGeneratingPdf}
         pdfError={pdfError}

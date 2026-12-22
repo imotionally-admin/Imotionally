@@ -2,13 +2,11 @@
 
 import Image from "next/image";
 import { useState } from "react";
+import PageTextOverlay from "@/components/personalization/PageTextOverlay";
 import Icon from "@/components/ui/Icon";
 import {
   getPageArtworkPath,
   getPageTextLayout,
-  getTextFontScale,
-  renderNameTokens,
-  splitTextIntoBlocks,
 } from "@/lib/personalization/render";
 import { formatPrice } from "@/utils/formatPrice";
 import styles from "../../PersonalizationWizard.module.css";
@@ -26,10 +24,10 @@ export default function ReviewStep({
   selectedCoverColor,
   selectedBookFormat,
   dedication,
-  artworkDimensionsByPage,
-  setArtworkDimensionsByPage,
   onEditStep,
+  isGeneratingPdf,
   pdfError,
+  onDownloadPdf,
 }) {
   const [mobileReviewOpen, setMobileReviewOpen] = useState(false);
   const previewPageCount = Math.min(PREVIEW_PAGE_COUNT, book.storyPages.length);
@@ -41,26 +39,14 @@ export default function ReviewStep({
     }));
   const previewPages = book.storyPages
     .slice(0, previewPageCount)
-    .map((page) => {
-      const textLayout = getPageTextLayout(page);
-      const pageText = renderNameTokens(
-        textLayout.script ?? page.text,
-        previewCharacterNames,
-      );
-
-      return {
-        page,
-        textLayout,
-        textBlocks: splitTextIntoBlocks(pageText, textLayout.placements.length),
-      };
-    });
+    .map((page) => ({
+      page,
+      textLayout: getPageTextLayout(book, page),
+    }));
   const hasMorePages = previewPages.length < book.storyPages.length;
 
   return (
-    <section
-      className={stepStyles.panel}
-      aria-labelledby="order-title"
-    >
+    <section className={stepStyles.panel} aria-labelledby="order-title">
       <div className={stepStyles.mobileReviewHeader}>
         <button
           type="button"
@@ -70,8 +56,9 @@ export default function ReviewStep({
         >
           <span>Review your selection</span>
           <span
-            className={`${stepStyles.mobileReviewChevron} ${mobileReviewOpen ? stepStyles.mobileReviewChevronOpen : ""
-              }`}
+            className={`${stepStyles.mobileReviewChevron} ${
+              mobileReviewOpen ? stepStyles.mobileReviewChevronOpen : ""
+            }`}
             aria-hidden="true"
           >
             <Icon name="chevron" size="sm" />
@@ -83,10 +70,7 @@ export default function ReviewStep({
         className={stepStyles.orderLayout}
         data-mobile-review-open={mobileReviewOpen}
       >
-        <aside
-          className={stepStyles.orderPreview}
-          aria-label="Book preview"
-        >
+        <aside className={stepStyles.orderPreview} aria-label="Book preview">
           {pdfError ? (
             <p className={styles.errorText} role="alert">
               {pdfError}
@@ -128,98 +112,32 @@ export default function ReviewStep({
             role="group"
             aria-label="Book preview pages"
           >
-            {previewPages.map(
-              ({ page, textLayout, textBlocks }, pageIndex) => {
-                const pageDimensions = artworkDimensionsByPage[page.id];
-                const aspectRatio = pageDimensions
-                  ? `${pageDimensions.width} / ${pageDimensions.height}`
-                  : `${textLayout.canvas.widthPx} / ${textLayout.canvas.heightPx}`;
+            {previewPages.map(({ page, textLayout }, pageIndex) => {
+              const aspectRatio = `${textLayout.canvas.widthPt} / ${textLayout.canvas.heightPt}`;
 
-                return (
-                  <article
-                    className={stepStyles.orderPage}
-                    key={page.id}
-                    aria-label={`Preview page ${pageIndex + 1}`}
-                  >
-                    <div
-                      className={stepStyles.pageArtwork}
-                      style={{ aspectRatio }}
-                    >
-                      <Image
-                        src={getPageArtworkPath(book, selection, page)}
-                        alt={`Illustration for page ${pageIndex + 1} of ${book.title}`}
-                        fill
-                        sizes="(max-width: 63.999em) 100vw, 65vw"
-                        priority={pageIndex === 0}
-                        onLoad={(event) => {
-                          setArtworkDimensionsByPage((current) => ({
-                            ...current,
-                            [page.id]: {
-                              width: event.currentTarget.naturalWidth,
-                              height: event.currentTarget.naturalHeight,
-                            },
-                          }));
-                        }}
-                      />
-                      <div className={stepStyles.pageText}>
-                        {pageDimensions &&
-                          textLayout.placements.map((placement, index) => {
-                            const box = placement.boxPx
-                              ? {
-                                x:
-                                  (placement.boxPx.x /
-                                    textLayout.canvas.widthPx) *
-                                  100,
-                                y:
-                                  (placement.boxPx.y /
-                                    textLayout.canvas.heightPx) *
-                                  100,
-                                w:
-                                  (placement.boxPx.w /
-                                    textLayout.canvas.widthPx) *
-                                  100,
-                                h:
-                                  (placement.boxPx.h /
-                                    textLayout.canvas.heightPx) *
-                                  100,
-                              }
-                              : placement.boxPct;
-                            const sourceBox = placement.boxPx ?? {
-                              w: (box.w / 100) * textLayout.canvas.widthPx,
-                              h: (box.h / 100) * textLayout.canvas.heightPx,
-                            };
-
-                            return (
-                              <p
-                                key={placement.id}
-                                style={{
-                                  left: `${box.x}%`,
-                                  top: `${box.y}%`,
-                                  width: `${box.w}%`,
-                                  height: `${box.h}%`,
-                                  color: textLayout.defaults.color,
-                                  fontFamily: `"${textLayout.defaults.fontFamily}", serif`,
-                                  fontSize: `${((textLayout.defaults.sizePt * 100) / 720) *
-                                    getTextFontScale(
-                                      textBlocks[index],
-                                      sourceBox,
-                                      textLayout.defaults,
-                                      textLayout.canvas,
-                                    )
-                                    }cqw`,
-                                  textAlign: textLayout.defaults.align,
-                                }}
-                              >
-                                {textBlocks[index]}
-                              </p>
-                            );
-                          })}
-                      </div>
-                    </div>
-                  </article>
-                );
-              },
-            )}
+              return (
+                <article
+                  className={stepStyles.orderPage}
+                  key={page.id}
+                  aria-label={`Preview page ${pageIndex + 1}`}
+                >
+                  <div className={stepStyles.pageArtwork} style={{ aspectRatio }}>
+                    <Image
+                      src={getPageArtworkPath(book, selection, page)}
+                      alt={`Illustration for page ${pageIndex + 1} of ${book.title}`}
+                      fill
+                      sizes="(max-width: 63.999em) 100vw, 65vw"
+                      priority={pageIndex === 0}
+                    />
+                    <PageTextOverlay
+                      placements={textLayout.placements}
+                      canvas={textLayout.canvas}
+                      characters={previewCharacterNames}
+                    />
+                  </div>
+                </article>
+              );
+            })}
             {hasMorePages ? (
               <div className={stepStyles.lockedPreview}>
                 <Image
@@ -287,9 +205,7 @@ export default function ReviewStep({
 
                   return (
                     <li key={item.id}>
-                      <strong>
-                        {details.name || `Character ${index + 1}`}
-                      </strong>
+                      <strong>{details.name || `Character ${index + 1}`}</strong>
                       <span>
                         {" "}
                         · {skinTone} skin · {hairColour} hair · {hairStyle}
@@ -330,8 +246,7 @@ export default function ReviewStep({
               </span>
               <span className={stepStyles.orderChip}>
                 <strong>
-                  {selectedBookFormat.label} ·{" "}
-                  {formatPrice(selectedBookFormat.price)}
+                  {selectedBookFormat.label} · {formatPrice(selectedBookFormat.price)}
                 </strong>
               </span>
             </div>
@@ -359,6 +274,18 @@ export default function ReviewStep({
                 : "No dedication message added."}
             </p>
           </section>
+
+          <div className={stepStyles.orderPdfActions}>
+            <button
+              type="button"
+              className={`${styles.secondaryButton} ${stepStyles.orderPdfButton}`}
+              disabled={isGeneratingPdf}
+              onClick={onDownloadPdf}
+            >
+              <Icon name="printer" size="sm" />
+              <span>{isGeneratingPdf ? "Creating PDF..." : "Create PDF"}</span>
+            </button>
+          </div>
         </div>
       </div>
     </section>

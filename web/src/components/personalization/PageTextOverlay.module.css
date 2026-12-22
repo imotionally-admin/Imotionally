@@ -1,0 +1,25 @@
+.overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  container-type: inline-size;
+}
+
+.line {
+  position: absolute;
+  display: flex;
+  margin: 0;
+  overflow: hidden;
+}
+
+.lineText {
+  width: 100%;
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
+.debug {
+  outline: var(--border-width) dashed var(--color-a103);
+  background: color-mix(in srgb, var(--color-a103) 15%, transparent);
+}
