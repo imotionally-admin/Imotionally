@@ -1,0 +1,295 @@
+.account {
+  display: grid;
+  gap: var(--space-8);
+  padding-top: var(--space-8);
+}
+
+.heading,
+.panelHeading,
+.orderCard,
+.addressCard,
+.deleteCard {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-5);
+}
+
+.heading {
+  align-items: center;
+}
+
+.heading h1 {
+  margin: 0;
+  color: var(--color-heading);
+  font-family: var(--font-heading);
+  font-size: var(--text-h1);
+}
+
+.heading p:not(.eyebrow),
+.addressCard p,
+.orderCard p,
+.infoCard p,
+.deleteCard p {
+  margin: var(--space-2) 0 0;
+  color: var(--color-text);
+}
+
+.eyebrow {
+  margin: 0 0 var(--space-2);
+  color: var(--color-p103);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+}
+
+.verifyBanner,
+.panel,
+.infoCard,
+.deleteCard,
+.addressCard,
+.orderCard {
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.verifyBanner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  background: var(--color-surface-alt);
+}
+
+.verifyBanner p {
+  margin: 0;
+  color: var(--color-text-strong);
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(12rem, 0.28fr) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-6);
+}
+
+.tabs {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.tabs button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 3rem;
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-width) solid transparent;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tabs button:hover,
+.tabs .activeTab {
+  border-color: var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-heading);
+}
+
+.count {
+  display: grid;
+  width: 1.5rem;
+  height: 1.5rem;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--color-a101);
+  color: var(--color-p103);
+  font-size: var(--text-xs);
+}
+
+.panel {
+  min-width: 0;
+  padding: clamp(var(--space-5), 3vw, var(--space-8));
+}
+
+.panelHeading {
+  align-items: center;
+  margin-bottom: var(--space-6);
+  padding-bottom: var(--space-4);
+  border-bottom: var(--border-width) solid var(--color-border);
+}
+
+.panelHeading h2 {
+  margin: 0;
+  color: var(--color-heading);
+  font-family: var(--font-heading);
+  font-size: var(--text-h2);
+}
+
+.form,
+.stack,
+.orderList {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.form h3,
+.addressCard h3,
+.orderCard h3,
+.infoCard h3,
+.deleteCard h3 {
+  margin: 0;
+  color: var(--color-heading);
+  font-size: var(--text-h4);
+}
+
+.fieldGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.checkbox {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  color: var(--color-text-strong);
+}
+
+.checkbox input {
+  width: 1.1rem;
+  height: 1.1rem;
+  margin-top: 0.15rem;
+  accent-color: var(--color-p103);
+}
+
+.addressList {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.addressCard,
+.orderCard {
+  padding: var(--space-4);
+}
+
+.addressCard p,
+.orderCard p {
+  line-height: var(--leading-normal);
+}
+
+.inlineActions,
+.orderAction {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.orderAction {
+  flex-direction: column;
+  align-items: flex-end;
+  white-space: nowrap;
+}
+
+.textButton {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-link);
+  font: inherit;
+  font-weight: var(--weight-semibold);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  cursor: pointer;
+}
+
+.textButton:hover {
+  color: var(--color-link-hover);
+}
+
+.dangerText {
+  color: var(--color-danger);
+}
+
+.empty,
+.status {
+  color: var(--color-text);
+}
+
+.emptyState {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-4);
+  padding: var(--space-4) 0;
+}
+
+.emptyState p {
+  margin: 0;
+}
+
+.infoCard,
+.deleteCard {
+  padding: var(--space-5);
+}
+
+.deleteCard {
+  align-items: center;
+  border-color: var(--color-danger);
+}
+
+.errorState {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-4);
+  padding: var(--space-8);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-danger);
+}
+
+@media (max-width: 56em) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+
+  .tabs {
+    display: flex;
+    overflow-x: auto;
+    padding-bottom: var(--space-2);
+  }
+
+  .tabs button {
+    flex: 0 0 auto;
+  }
+}
+
+@media (max-width: 40em) {
+  .heading,
+  .verifyBanner,
+  .addressCard,
+  .orderCard,
+  .deleteCard {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .fieldGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .orderAction {
+    align-items: flex-start;
+  }
+
+  .verifyBanner .inlineActions {
+    flex-wrap: wrap;
+  }
+}

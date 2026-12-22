@@ -114,7 +114,7 @@ function productJsonLd(book) {
       name: format.label,
       priceCurrency: "INR",
       price: (format.price / 100).toFixed(2),
-      url: `${productUrl}?format=${encodeURIComponent(format.id)}`,
+      url: productUrl,
     })),
   };
 }

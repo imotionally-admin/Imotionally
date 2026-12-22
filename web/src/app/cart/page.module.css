@@ -1,0 +1,29 @@
+:global(.section).page {
+  min-height: 65vh;
+  padding-block-start: var(--space-4);
+}
+
+.skeleton {
+  min-height: 24rem;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(
+    100deg,
+    var(--color-a101) 35%,
+    var(--color-a102) 50%,
+    var(--color-a101) 65%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes shimmer {
+  to {
+    background-position-x: -200%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+}

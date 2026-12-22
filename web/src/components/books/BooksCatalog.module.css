@@ -1,5 +1,5 @@
-.section {
-  padding-top: var(--space-10);
+:global(.section).section {
+  padding-block-start: var(--space-4);
 }
 
 .title {

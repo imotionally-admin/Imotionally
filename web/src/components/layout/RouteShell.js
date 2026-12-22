@@ -1,9 +1,24 @@
 "use client";
 
+import { Suspense } from "react";
 import { usePathname } from "next/navigation";
 import styles from "./RouteShell.module.css";
 
-export default function RouteShell({ children, header, footer }) {
+export default function RouteShell(props) {
+  return (
+    <Suspense
+      fallback={
+        <main id="main" aria-busy="true">
+          <div className="container section">Loading page…</div>
+        </main>
+      }
+    >
+      <RouteShellContent {...props} />
+    </Suspense>
+  );
+}
+
+function RouteShellContent({ children, header, footer }) {
   const pathname = usePathname();
   const isPersonalizationPage = /^\/books\/[^/]+\/personalize(?:\/|$)/.test(
     pathname ?? "",

@@ -25,6 +25,7 @@ export default function ReviewStep({
   selectedBookFormat,
   quantity,
   dedication,
+  sender,
   onEditStep,
   isGeneratingPdf,
   pdfError,
@@ -277,6 +278,9 @@ export default function ReviewStep({
                 ? `${dedication.trim()}`
                 : "No dedication message added."}
             </p>
+            {sender.trim() ? (
+              <p className={stepStyles.orderMessageText}>From {sender.trim()}</p>
+            ) : null}
           </section>
 
           <div className={stepStyles.orderPdfActions}>

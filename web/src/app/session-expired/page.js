@@ -1,5 +1,5 @@
 import Link from "next/link";
-import Button from "@/components/ui/Button";
+import SessionExpiredActions from "@/components/auth/SessionExpiredActions";
 
 export const metadata = {
   title: "Session expired",
@@ -14,7 +14,7 @@ export default function SessionExpiredPage() {
         <h1>Please sign in to <strong className="hl">continue.</strong></h1>
         <p>Sign in again to continue shopping.</p>
         <div className="cluster">
-          <Button href="/login?redirect=%2Faccount">Sign in</Button>
+          <SessionExpiredActions />
           <Link href="/books">Continue shopping</Link>
         </div>
       </div>

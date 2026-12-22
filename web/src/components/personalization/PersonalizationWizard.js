@@ -3,6 +3,10 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { useCart } from "@/context/CartContext";
+import { useAuth } from "@/context/AuthContext";
+import { useToast } from "@/context/ToastContext";
+import { savePersonalizationStory } from "@/lib/account/data";
 import {
   renderNameTokens,
   validateRecipientName,
@@ -15,6 +19,7 @@ import CharacterStep from "./steps/character/CharacterStep";
 import CoverStep from "./steps/cover/CoverStep";
 import ReviewStep from "./steps/review/ReviewStep";
 import { BOOK_FORMATS, COVER_COLORS } from "@/lib/data/bookOptions";
+import { COMMERCE_CONFIG } from "@/lib/data/commerce";
 
 const STEPS = [
   { id: "character", label: "Build your character" },
@@ -51,8 +56,12 @@ function isValidPersonalizationDraft(draft, book) {
   if (
     typeof draft.dedication !== "string" ||
     draft.dedication.length > 300 ||
+    (draft.sender !== undefined &&
+      (typeof draft.sender !== "string" || draft.sender.length > 60)) ||
     (draft.quantity !== undefined &&
-      (!Number.isSafeInteger(draft.quantity) || draft.quantity < 1)) ||
+      (!Number.isSafeInteger(draft.quantity) ||
+        draft.quantity < 1 ||
+        draft.quantity > COMMERCE_CONFIG.maxQuantity)) ||
     !draft.characterDetails ||
     typeof draft.characterDetails !== "object" ||
     Array.isArray(draft.characterDetails)
@@ -91,8 +100,15 @@ function isValidPersonalizationDraft(draft, book) {
 export default function PersonalizationWizard({ book }) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const cart = useCart();
+  const auth = useAuth();
+  const cartHydrated = cart.hydrated;
+  const getCartLine = cart.getLine;
+  const toast = useToast();
   const character = book.characters[0];
   const draftStorageKey = `imotionally:personalization-draft:${book.slug}`;
+  const editLineId = searchParams.get("editLine");
+  const requestedStep = searchParams.get("step");
   const requestedFormatId = searchParams.get("format");
   const requestedQuantity = Number(searchParams.get("quantity"));
   const initialFormatId = BOOK_FORMATS.some(
@@ -102,7 +118,9 @@ export default function PersonalizationWizard({ book }) {
     : BOOK_FORMATS.find((option) => option.id === "soft-cover")?.id ??
       BOOK_FORMATS[0].id;
   const initialQuantity =
-    Number.isSafeInteger(requestedQuantity) && requestedQuantity > 0
+    Number.isSafeInteger(requestedQuantity) &&
+    requestedQuantity > 0 &&
+    requestedQuantity <= COMMERCE_CONFIG.maxQuantity
       ? requestedQuantity
       : 1;
   const [step, setStep] = useState(0);
@@ -119,6 +137,7 @@ export default function PersonalizationWizard({ book }) {
   );
   const [openCharacterIndex, setOpenCharacterIndex] = useState(null);
   const [dedication, setDedication] = useState("");
+  const [sender, setSender] = useState("");
   const [showValidationErrors, setShowValidationErrors] = useState(false);
   const [showDedicationError, setShowDedicationError] = useState(false);
   const [savedDraftSignature, setSavedDraftSignature] = useState(null);
@@ -127,6 +146,7 @@ export default function PersonalizationWizard({ book }) {
   const [draftLoadError, setDraftLoadError] = useState("");
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
   const [pdfError, setPdfError] = useState("");
+  const [isAddingToCart, setIsAddingToCart] = useState(false);
   const initialDraftSignatureRef = useRef(null);
 
   if (initialDraftSignatureRef.current === null) {
@@ -137,12 +157,69 @@ export default function PersonalizationWizard({ book }) {
       coverCharacterId,
       characterDetails,
       dedication,
+      sender,
     });
   }
 
   // Restore browser-only draft data after hydration; the server render uses defaults.
   /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
+    if (editLineId) {
+      if (!cartHydrated) return;
+      const line = getCartLine(editLineId);
+      if (!line) {
+        setDraftLoadError(
+          "This personalized book is no longer in your cart. Start a new personalization to continue.",
+        );
+        setSavedDraftSignature(initialDraftSignatureRef.current);
+        return;
+      }
+
+      const restoredDetails = createCharacterDetails(book);
+      line.personalization.characters.forEach((item) => {
+        if (restoredDetails[item.id]) {
+          restoredDetails[item.id] = {
+            name: item.name,
+            skinTone: item.skinTone,
+            hairColour: item.hairColour,
+            hairStyle: item.hairStyle,
+            gender: item.gender,
+          };
+        }
+      });
+      const restoredDraft = {
+        coverColorId: line.coverColor,
+        bookFormatId: line.format,
+        quantity: line.quantity,
+        coverCharacterId:
+          line.personalization.coverCharacterId ?? character.id,
+        characterDetails: restoredDetails,
+        dedication: line.personalization.dedication,
+        sender: line.personalization.sender ?? "",
+      };
+
+      if (!isValidPersonalizationDraft(restoredDraft, book)) {
+        setDraftLoadError(
+          "Saved cart choices no longer match this book. Start a new personalization to continue.",
+        );
+        setSavedDraftSignature(initialDraftSignatureRef.current);
+        return;
+      }
+
+      setCoverColorId(restoredDraft.coverColorId);
+      setBookFormatId(restoredDraft.bookFormatId);
+      setQuantity(restoredDraft.quantity);
+      setCoverCharacterId(restoredDraft.coverCharacterId);
+      setCharacterDetails(restoredDraft.characterDetails);
+      setDedication(restoredDraft.dedication);
+      setSender(restoredDraft.sender);
+      setSavedDraftSignature(JSON.stringify(restoredDraft));
+      setStep(
+        requestedStep === "review" ? 2 : requestedStep === "cover" ? 1 : 0,
+      );
+      return;
+    }
+
     let serializedDraft;
     try {
       serializedDraft = window.localStorage.getItem(draftStorageKey);
@@ -183,10 +260,24 @@ export default function PersonalizationWizard({ book }) {
     setCoverCharacterId(draft.coverCharacterId);
     setCharacterDetails(draft.characterDetails);
     setDedication(draft.dedication);
+    setSender(draft.sender ?? "");
     setSavedDraftSignature(
-      JSON.stringify({ ...draft, quantity: draft.quantity ?? initialQuantity }),
+      JSON.stringify({
+        ...draft,
+        quantity: draft.quantity ?? initialQuantity,
+        sender: draft.sender ?? "",
+      }),
     );
-  }, [book, draftStorageKey, initialQuantity]);
+  }, [
+    book,
+    draftStorageKey,
+    initialQuantity,
+    editLineId,
+    requestedStep,
+    cartHydrated,
+    getCartLine,
+    character.id,
+  ]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
   const primaryCharacterDetails = characterDetails[character.id];
@@ -229,6 +320,7 @@ export default function PersonalizationWizard({ book }) {
     coverCharacterId,
     characterDetails,
     dedication,
+    sender,
   };
   const currentDraftSignature = JSON.stringify(currentDraft);
   const hasUnsavedChanges =
@@ -284,7 +376,26 @@ export default function PersonalizationWizard({ book }) {
     setShowDedicationError(false);
   }
 
-  function saveAndExit() {
+  async function saveAndExit() {
+    if (editLineId) {
+      try {
+        cart.addLine(createCartLine(editLineId));
+      } catch (error) {
+        setDraftSaveError(
+          error instanceof Error
+            ? error.message
+            : "Your changes could not be saved to the cart.",
+        );
+        return;
+      }
+
+      clearValidationErrors();
+      setShowExitConfirmation(false);
+      toast.success("Your changes have been saved to the cart.");
+      router.push("/cart");
+      return;
+    }
+
     try {
       window.localStorage.setItem(draftStorageKey, currentDraftSignature);
     } catch {
@@ -292,6 +403,21 @@ export default function PersonalizationWizard({ book }) {
         "Your choices could not be saved in this browser. Try again or leave without saving.",
       );
       return;
+    }
+
+    if (auth.user && !auth.user.isAnonymous) {
+      try {
+        await savePersonalizationStory(
+          auth.user.uid,
+          book.slug,
+          currentDraft,
+        );
+      } catch {
+        setDraftSaveError(
+          "Your choices are saved in this browser, but could not be synced to your account. Please try again.",
+        );
+        return;
+      }
     }
 
     clearValidationErrors();
@@ -302,6 +428,13 @@ export default function PersonalizationWizard({ book }) {
   }
 
   function leaveWithoutSaving() {
+    if (editLineId) {
+      clearValidationErrors();
+      setShowExitConfirmation(false);
+      router.push("/cart");
+      return;
+    }
+
     try {
       window.localStorage.removeItem(draftStorageKey);
     } catch {
@@ -316,7 +449,7 @@ export default function PersonalizationWizard({ book }) {
   function requestExit() {
     if (!hasUnsavedChanges) {
       clearValidationErrors();
-      router.push(`/books/${book.slug}`);
+      router.push(editLineId ? "/cart" : `/books/${book.slug}`);
       return;
     }
 
@@ -341,7 +474,7 @@ export default function PersonalizationWizard({ book }) {
         name: name.trim(),
         title: coverTitle,
         dedication: dedication.trim(),
-        sender: "",
+        sender: sender.trim(),
       });
     } catch (error) {
       setPdfError(
@@ -351,6 +484,77 @@ export default function PersonalizationWizard({ book }) {
       );
     } finally {
       setIsGeneratingPdf(false);
+    }
+  }
+
+  function createCartLine(lineId) {
+    const characters = book.characters.map((item) => {
+      const details = characterDetails[item.id];
+      return {
+        id: item.id,
+        name: details.name.trim(),
+        skinTone: details.skinTone,
+        skinToneLabel:
+          item.skinTones.find((option) => option.id === details.skinTone)?.label ??
+          "",
+        hairColour: details.hairColour,
+        hairColourLabel:
+          item.hairColours.find((option) => option.id === details.hairColour)
+            ?.label ?? "",
+        hairStyle: details.hairStyle,
+        hairStyleLabel:
+          item.hairStyles.find((option) => option.id === details.hairStyle)
+            ?.label ?? "",
+        gender: details.gender,
+      };
+    });
+
+    return {
+      lineId,
+      bookId: book.id,
+      slug: book.slug,
+      format: bookFormatId,
+      quantity,
+      coverColor: coverColorId,
+      personalization: {
+        characters,
+        dedication: dedication.trim(),
+        sender: sender.trim(),
+        coverName: coverCharacterDetails.name.trim(),
+        coverCharacterId,
+      },
+    };
+  }
+
+  function addToCart() {
+    setIsAddingToCart(true);
+    try {
+      const lineId = editLineId ?? window.crypto.randomUUID();
+      const nextDraft = currentDraftSignature;
+      window.localStorage.setItem(draftStorageKey, nextDraft);
+      cart.addLine(createCartLine(lineId));
+      if (auth.user && !auth.user.isAnonymous) {
+        savePersonalizationStory(auth.user.uid, book.slug, currentDraft).catch(
+          () =>
+            toast.error(
+              "Your book is in the cart, but its saved-story copy could not sync to your account.",
+            ),
+        );
+      }
+      setSavedDraftSignature(nextDraft);
+      setDraftSaveError("");
+      toast.success(
+        editLineId ? "Your cart item has been updated." : "Added to your cart.",
+      );
+      router.push("/cart");
+    } catch (error) {
+      setDraftSaveError(
+        error instanceof Error
+          ? error.message
+          : "Your personalized book could not be added to the cart.",
+      );
+    } finally {
+      setIsAddingToCart(false);
     }
   }
 
@@ -380,9 +584,12 @@ export default function PersonalizationWizard({ book }) {
           characterDetails={characterDetails}
           coverCharacterId={coverCharacterId}
           setCoverCharacterId={setCoverCharacterId}
+          coverTitle={coverTitle}
           name={name}
           dedication={dedication}
           setDedication={setDedication}
+          sender={sender}
+          setSender={setSender}
           showDedicationError={showDedicationError}
           setShowDedicationError={setShowDedicationError}
         />
@@ -401,6 +608,7 @@ export default function PersonalizationWizard({ book }) {
         selectedBookFormat={selectedBookFormat}
         quantity={quantity}
         dedication={dedication}
+        sender={sender}
         onEditStep={setStep}
         isGeneratingPdf={isGeneratingPdf}
         pdfError={pdfError}
@@ -414,7 +622,7 @@ export default function PersonalizationWizard({ book }) {
       <div className={styles.container}>
         <header className={styles.header}>
           <div>
-            <h1>Personalize {book.title}</h1>
+            <h1>{editLineId ? "Edit your book" : `Personalize ${book.title}`}</h1>
           </div>
           <Link
             className={styles.closeButton}
@@ -484,9 +692,19 @@ export default function PersonalizationWizard({ book }) {
                   Save & Next
                 </button>
               ) : (
-                <button type="button" className={styles.primaryButton} disabled>
+                <button
+                  type="button"
+                  className={styles.primaryButton}
+                  disabled={isAddingToCart}
+                  aria-busy={isAddingToCart}
+                  onClick={addToCart}
+                >
                   <Icon name="cart" size="sm" />
-                  Add to cart
+                  {isAddingToCart
+                    ? "Adding…"
+                    : editLineId
+                      ? "Update cart"
+                      : "Add to cart"}
                 </button>
               )}
             </div>
@@ -499,7 +717,11 @@ export default function PersonalizationWizard({ book }) {
           setShowExitConfirmation(false);
           setDraftSaveError("");
         }}
-        title="Save your choices before leaving?"
+        title={
+          editLineId
+            ? "Save your cart changes before leaving?"
+            : "Save your choices before leaving?"
+        }
         footer={
           <>
             <button
@@ -507,21 +729,22 @@ export default function PersonalizationWizard({ book }) {
               className={styles.secondaryButton}
               onClick={leaveWithoutSaving}
             >
-              Leave without saving
+              {editLineId ? "Discard edits" : "Leave without saving"}
             </button>
             <button
               type="button"
               className={styles.primaryButton}
               onClick={saveAndExit}
             >
-              Save &amp; Exit
+              {editLineId ? "Save to cart" : "Save & Exit"}
             </button>
           </>
         }
       >
         <p>
-          Save your personalization choices in this browser before returning to
-          the book page.
+          {editLineId
+            ? "Your existing cart item will stay unchanged unless you save these edits."
+            : "Save your personalization choices in this browser before returning to the book page."}
         </p>
         {draftSaveError ? (
           <p className={styles.errorText} role="alert">

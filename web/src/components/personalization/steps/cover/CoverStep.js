@@ -23,9 +23,12 @@ export default function CoverStep({
   characterDetails,
   coverCharacterId,
   setCoverCharacterId,
+  coverTitle,
   name,
   dedication,
   setDedication,
+  sender,
+  setSender,
   showDedicationError,
   setShowDedicationError,
 }) {
@@ -117,6 +120,13 @@ export default function CoverStep({
                 fill
                 sizes="(max-width: 63.999em) 48vw, 45vw"
               />
+              <span
+                className={stepStyles.coverNamePreview}
+                style={{ borderColor: selectedCoverColor.color }}
+                aria-label={`Cover title preview: ${coverTitle}`}
+              >
+                {coverTitle}
+              </span>
               <button
                 type="button"
                 className={stepStyles.coverZoomButton}
@@ -251,6 +261,16 @@ export default function CoverStep({
 
           <div className={stepStyles.coverMessageSection}>
             <div className={stepStyles.messageFields}>
+              <div className={stepStyles.senderField}>
+                <label htmlFor="dedication-sender">From (optional)</label>
+                <input
+                  id="dedication-sender"
+                  value={sender}
+                  onChange={(event) => setSender(event.target.value)}
+                  maxLength={60}
+                  autoComplete="name"
+                />
+              </div>
               <div className={stepStyles.messageTextareaGroup}>
                 <div className={stepStyles.messageHeadingRow}>
                   <label
@@ -362,6 +382,15 @@ export default function CoverStep({
               fill
               sizes="(max-width: 48em) 90vw, 36rem"
             />
+            {zoomedCover === "front" ? (
+              <span
+                className={stepStyles.coverNamePreview}
+                style={{ borderColor: selectedCoverColor.color }}
+                aria-label={`Cover title preview: ${coverTitle}`}
+              >
+                {coverTitle}
+              </span>
+            ) : null}
           </div>
           <p className={stepStyles.zoomModalMeta}>
             Name on cover: <strong>{coverCharacterName}</strong> · Colour:{" "}

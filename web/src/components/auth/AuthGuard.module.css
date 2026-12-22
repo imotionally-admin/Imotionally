@@ -1,0 +1,8 @@
+.status {
+  display: grid;
+  min-height: 20rem;
+  place-items: center;
+  padding: var(--space-8);
+  color: var(--color-text-strong);
+  text-align: center;
+}

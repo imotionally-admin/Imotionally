@@ -1,0 +1,14 @@
+.page {
+  min-height: 65vh;
+}
+
+:global(.section).page {
+  padding-block-start: var(--space-4);
+}
+
+.loading {
+  display: grid;
+  min-height: 24rem;
+  place-items: center;
+  color: var(--color-text-muted);
+}

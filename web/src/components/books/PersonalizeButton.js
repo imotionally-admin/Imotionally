@@ -4,17 +4,9 @@ import { useEffect, useRef } from "react";
 import Button from "@/components/ui/Button";
 import styles from "./PersonalizeButton.module.css";
 
-export default function PersonalizeButton({
-  slug,
-  formatId = "soft-cover",
-  quantity = 1,
-}) {
+export default function PersonalizeButton({ slug }) {
   const personalizeRef = useRef(null);
   const animationRef = useRef(null);
-  const query = new URLSearchParams({
-    format: formatId,
-    quantity: String(quantity),
-  });
 
   useEffect(() => {
     const price = document.getElementById("book-price");
@@ -94,7 +86,7 @@ export default function PersonalizeButton({
       <Button
         arrow={false}
         fullWidth
-        href={`/books/${slug}/personalize?${query.toString()}`}
+        href={`/books/${slug}/personalize`}
       >
         Personalize my book
       </Button>

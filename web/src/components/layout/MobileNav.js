@@ -4,9 +4,12 @@ import Link from "next/link";
 import { useEffect } from "react";
 import Button from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
+import { useAuthModal } from "@/context/AuthModalContext";
 import styles from "./MobileNav.module.css";
 
 export default function MobileNav({ id, open, onClose, links }) {
+  const authModal = useAuthModal();
+
   useEffect(() => {
     if (!open) return;
 
@@ -48,7 +51,13 @@ export default function MobileNav({ id, open, onClose, links }) {
           ))}
         </ul>
         <div className={styles.footer}>
-          <Button href="/login" fullWidth onClick={onClose}>
+          <Button
+            fullWidth
+            onClick={() => {
+              onClose();
+              authModal.openAuthModal("login", "/account/orders");
+            }}
+          >
             Log in
           </Button>
         </div>

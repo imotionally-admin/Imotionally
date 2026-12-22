@@ -1,0 +1,11 @@
+.page {
+  min-height: 65vh;
+}
+
+.fallback {
+  width: min(100%, 32rem);
+  min-height: 28rem;
+  margin: var(--space-8) auto;
+  border-radius: var(--radius-lg);
+  background: var(--color-a101);
+}

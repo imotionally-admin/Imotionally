@@ -1,0 +1,104 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedInAs(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    match /users/{userId} {
+      allow read: if signedInAs(userId);
+      allow create, update: if signedInAs(userId)
+        && request.resource.data.keys().hasOnly([
+          'displayName',
+          'marketingOptIn',
+          'updatedAt'
+        ])
+        && request.resource.data.keys().hasAll([
+          'displayName',
+          'marketingOptIn',
+          'updatedAt'
+        ])
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() <= 80
+        && request.resource.data.marketingOptIn is bool;
+      allow delete: if false;
+
+      match /carts/{cartId} {
+        allow read: if signedInAs(userId);
+        allow create, update: if signedInAs(userId)
+          && request.resource.data.keys().hasOnly([
+            'version',
+            'lines',
+            'updatedAt'
+          ])
+          && request.resource.data.version == 1
+          && request.resource.data.lines is list
+          && request.resource.data.lines.size() <= 100;
+        allow delete: if signedInAs(userId);
+      }
+
+      match /addresses/{addressId} {
+        allow read: if signedInAs(userId);
+        allow create, update: if signedInAs(userId)
+          && request.resource.data.keys().hasOnly([
+            'label',
+            'fullName',
+            'phone',
+            'line1',
+            'line2',
+            'city',
+            'state',
+            'postalCode',
+            'country',
+            'createdAt',
+            'updatedAt'
+          ])
+          && request.resource.data.fullName is string
+          && request.resource.data.fullName.size() <= 80
+          && request.resource.data.line1 is string
+          && request.resource.data.line1.size() <= 160
+          && request.resource.data.city is string
+          && request.resource.data.city.size() <= 80
+          && request.resource.data.postalCode.matches('^[1-9][0-9]{5}$')
+          && request.resource.data.country == 'IN';
+        allow delete: if signedInAs(userId);
+      }
+
+      match /orders/{orderId} {
+        allow read: if signedInAs(userId);
+        allow write: if false;
+      }
+
+      match /stories/{slug} {
+        allow read: if signedInAs(userId);
+        allow create, update: if signedInAs(userId)
+          && request.resource.data.keys().hasOnly([
+            'slug',
+            'draft',
+            'updatedAt'
+          ])
+          && request.resource.data.slug == slug
+          && request.resource.data.draft is map;
+        allow delete: if signedInAs(userId);
+      }
+    }
+
+    match /orders/{orderId} {
+      allow get: if request.auth != null
+        && resource.data.userId == request.auth.uid;
+      allow list, create, update, delete: if false;
+    }
+
+    match /checkoutRequests/{requestId} {
+      allow read, write: if false;
+    }
+
+    match /webhookEvents/{eventId} {
+      allow read, write: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

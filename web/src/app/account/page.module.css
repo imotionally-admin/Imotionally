@@ -1,0 +1,10 @@
+.page {
+  min-height: 65vh;
+}
+
+.loading {
+  display: grid;
+  min-height: 24rem;
+  place-items: center;
+  color: var(--color-text);
+}

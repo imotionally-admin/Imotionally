@@ -5,6 +5,9 @@ import RouteShell from "@/components/layout/RouteShell";
 import CookieConsent from "@/components/layout/CookieConsent";
 import MaintenancePage from "@/components/layout/MaintenancePage";
 import { ToastProvider } from "@/context/ToastContext";
+import { CartProvider } from "@/context/CartContext";
+import { AuthProvider } from "@/context/AuthContext";
+import { AuthModalProvider } from "@/context/AuthModalContext";
 import { SITE_CONFIG } from "@/lib/data/site";
 import "./globals.css";
 
@@ -68,9 +71,15 @@ export default function RootLayout({ children }) {
           <MaintenancePage />
         ) : (
           <ToastProvider>
-            <RouteShell header={<Header />} footer={<Footer />}>
-              {children}
-            </RouteShell>
+            <AuthProvider>
+              <AuthModalProvider>
+                <CartProvider>
+                  <RouteShell header={<Header />} footer={<Footer />}>
+                    {children}
+                  </RouteShell>
+                </CartProvider>
+              </AuthModalProvider>
+            </AuthProvider>
             <CookieConsent />
           </ToastProvider>
         )}

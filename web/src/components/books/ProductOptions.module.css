@@ -3,69 +3,7 @@
   gap: var(--space-4);
 }
 
-.formats {
-  display: grid;
-  gap: var(--space-3);
-  border: 0;
-}
-
-.formats legend {
-  margin-bottom: var(--space-3);
-  color: var(--color-heading);
-  font-weight: var(--weight-semibold);
-}
-
-.formatList {
-  display: grid;
-  gap: var(--space-2);
-}
-
-.format {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: start;
-  gap: var(--space-3);
-  padding: var(--space-3);
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  cursor: pointer;
-}
-
-.formatSelected {
-  border-color: var(--color-action);
-  box-shadow: 0 0 0 var(--border-width) var(--color-action);
-}
-
-.format input {
-  margin-top: var(--space-1);
-  accent-color: var(--color-action);
-}
-
-.formatCopy {
-  display: grid;
-  gap: var(--space-1);
-}
-
-.formatCopy strong,
-.formatPrice {
-  color: var(--color-heading);
-}
-
-.formatCopy span {
-  color: var(--color-text-muted);
-  font-size: var(--text-xs);
-}
-
-.purchaseDetails {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-}
-
-.selectedPrice {
+.formatPrompt {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -73,47 +11,13 @@
   color: var(--color-text-muted);
 }
 
-.selectedPrice strong {
+.formatPrompt strong {
   color: var(--color-heading);
   font-size: var(--text-xl);
 }
 
-.quantity {
-  display: grid;
-  justify-items: start;
-  gap: var(--space-1);
-  color: var(--color-heading);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-semibold);
-}
-
-.stepper {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: var(--button-height);
-  padding-inline: var(--space-2);
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-button);
-  background: var(--color-surface);
-}
-
-.stepper button {
-  display: grid;
-  width: var(--space-6);
-  height: var(--space-6);
-  place-items: center;
-  border-radius: 50%;
-  color: var(--color-link);
-}
-
-.stepper button:disabled {
+.bundleHint {
+  margin: 0;
   color: var(--color-text-muted);
-  cursor: not-allowed;
-}
-
-.stepper output {
-  min-width: 1.5em;
-  color: var(--color-text-strong);
-  text-align: center;
+  font-size: var(--text-p3);
 }

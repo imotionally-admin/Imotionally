@@ -8,13 +8,19 @@ import BrandLogo from "@/components/ui/BrandLogo";
 import MobileNav from "./MobileNav";
 import SearchPanel from "./SearchPanel";
 import AnnouncementBar from "./AnnouncementBar";
+import { useAuth } from "@/context/AuthContext";
+import { useAuthModal } from "@/context/AuthModalContext";
 import { NAV_LINKS } from "@/utils/constants";
+import { useCart } from "@/context/CartContext";
 import styles from "./Header.module.css";
 
-export default function Header({ cartCount = 0 }) {
+export default function Header() {
   const pathname = usePathname();
+  const { itemCount } = useCart();
+  const auth = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const authModal = useAuthModal();
   const closeMenu = useCallback(() => setMenuOpen(false), []);
   const closeSearch = useCallback(() => setSearchOpen(false), []);
 
@@ -60,18 +66,31 @@ export default function Header({ cartCount = 0 }) {
             >
               <Icon name="search" />
             </button>
-            <Link href="/login" className={styles.iconButton} aria-label="Account">
-              <Icon name="user" />
-            </Link>
+            {auth.user && !auth.user.isAnonymous ? (
+              <Link href="/account/orders" className={styles.iconButton} aria-label="Your orders">
+                <Icon name="user" />
+              </Link>
+            ) : (
+              <button
+                type="button"
+                className={styles.iconButton}
+                aria-label="Sign in or create an account"
+                aria-haspopup="dialog"
+                aria-expanded={authModal.isOpen}
+                onClick={() => authModal.openAuthModal("login", "/account/orders")}
+              >
+                <Icon name="user" />
+              </button>
+            )}
             <Link
               href="/cart"
               className={styles.iconButton}
-              aria-label={`Cart, ${cartCount} ${cartCount === 1 ? "item" : "items"}`}
+              aria-label={`Cart, ${itemCount} ${itemCount === 1 ? "item" : "items"}`}
             >
               <Icon name="cart" />
-              {cartCount > 0 && (
+              {itemCount > 0 && (
                 <span className={styles.badge} aria-hidden="true">
-                  {cartCount}
+                  {itemCount}
                 </span>
               )}
             </Link>
