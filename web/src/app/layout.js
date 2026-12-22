@@ -43,10 +43,24 @@ export const viewport = {
   themeColor: "#f4eff5",
 };
 
+function getOrganizationJsonLd() {
+  const siteUrl = metadata.metadataBase.toString();
+  return JSON.stringify({
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    name: "Imotionally",
+    url: siteUrl,
+    logo: new URL("/logo.png", siteUrl).toString(),
+  }).replace(/</g, "\\u003c");
+}
+
 export default function RootLayout({ children }) {
+  const organizationJsonLd = getOrganizationJsonLd();
+
   return (
     <html lang="en" className={`${playfair.variable} ${dmSans.variable}`}>
       <body>
+        <script type="application/ld+json">{organizationJsonLd}</script>
         <a href="#main" className="skip-link">
           Skip to content
         </a>
