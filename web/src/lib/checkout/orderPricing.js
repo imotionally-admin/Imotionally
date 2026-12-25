@@ -1,7 +1,10 @@
 import { getBookManifest } from "@/lib/books/repository";
-import { BOOK_FORMATS, COVER_COLORS } from "@/lib/data/bookOptions";
 import { isCartLine } from "@/lib/cart/cartLine";
 import { calculateLinePricing } from "@/lib/cart/pricing";
+import {
+  normalizeRecipientName,
+  validateRecipientName,
+} from "@/lib/personalization/render";
 import { calculateCheckoutTotals } from "./pricing";
 
 const GENDER_VALUES = {
@@ -25,26 +28,28 @@ function validatePersonalization(line, book) {
     const character = expectedCharacters.get(item.id);
     if (!character) throw new Error("Personalization character is invalid.");
 
-    const nameError = !item.name.trim()
+    const name = normalizeRecipientName(item.name, character.nameField);
+    const nameError = !name
       ? "Add a name for each character."
-      : item.name.trim().length < character.nameField.minLength ||
-          item.name.trim().length > character.nameField.maxLength ||
-          !/^[A-Za-z]+$/.test(item.name.trim())
+      : validateRecipientName(name, character.nameField)
         ? "A character name is no longer valid."
         : "";
     if (nameError) throw new Error(nameError);
 
-    const skinTone = character.skinTones.find(
-      (option) => option.id === item.skinTone,
-    );
-    const hairColour = character.hairColours.find(
-      (option) => option.id === item.hairColour,
-    );
-    const hairStyle = character.hairStyles.find(
-      (option) => option.id === item.hairStyle,
-    );
-    if (!skinTone || !hairColour || !hairStyle) {
-      throw new Error("A character appearance option is no longer available.");
+    const appearanceChoices =
+      item.appearanceChoices ?? {
+        skinTone: item.skinTone,
+        hairColour: item.hairColour,
+        hairStyle: item.hairStyle,
+      };
+    const labels = {};
+    for (const choice of character.choices) {
+      const selectedId = appearanceChoices[choice.id];
+      const option = choice.options.find((item) => item.id === selectedId);
+      if (!option) {
+        throw new Error("A character appearance option is no longer available.");
+      }
+      labels[choice.id] = option.label;
     }
 
     const genderValues = GENDER_VALUES[character.genderLabelStyle] ?? [];
@@ -61,13 +66,17 @@ function validatePersonalization(line, book) {
 
     return {
       id: item.id,
-      name: item.name.trim(),
-      skinTone: skinTone.id,
-      skinToneLabel: skinTone.label,
-      hairColour: hairColour.id,
-      hairColourLabel: hairColour.label,
-      hairStyle: hairStyle.id,
-      hairStyleLabel: hairStyle.label,
+      name,
+      appearanceChoices: Object.fromEntries(
+        character.choices.map(({ id }) => [id, appearanceChoices[id]]),
+      ),
+      appearanceChoiceLabels: labels,
+      skinTone: appearanceChoices.skinTone ?? "",
+      skinToneLabel: labels.skinTone ?? "",
+      hairColour: appearanceChoices.hairColour ?? "",
+      hairColourLabel: labels.hairColour ?? "",
+      hairStyle: appearanceChoices.hairStyle ?? "",
+      hairStyleLabel: labels.hairStyle ?? "",
       gender: item.gender,
     };
   });
@@ -98,13 +107,19 @@ export function createOrderQuote(lines, shippingMethod, config) {
     if (!book?.published || book.id !== line.bookId) {
       throw new Error("A book in your cart is no longer available.");
     }
-    const format = BOOK_FORMATS.find((item) => item.id === line.format);
+    const format = book.formats.find((item) => item.id === line.format);
     if (!format) throw new Error("A selected book format is no longer available.");
-    const colorIsAvailable = COVER_COLORS.some(
+    const colorIsAvailable = book.coverColors.some(
       (option) => option.id === line.coverColor,
     );
     if (!colorIsAvailable) {
       throw new Error("A selected cover colour is no longer available.");
+    }
+    if (
+      line.bookVersion !== book.build.version ||
+      line.contentHash !== book.build.contentHash
+    ) {
+      throw new Error("This book has changed. Review its personalization before checkout.");
     }
 
     const personalization = validatePersonalization(line, book);
@@ -115,6 +130,8 @@ export function createOrderQuote(lines, shippingMethod, config) {
         lineId: line.lineId,
         bookId: book.id,
         slug: book.slug,
+        bookVersion: book.build.version,
+        contentHash: book.build.contentHash,
         format: format.id,
         quantity: line.quantity,
         coverColor: line.coverColor,

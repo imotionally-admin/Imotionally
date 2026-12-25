@@ -9,7 +9,6 @@ import Select from "@/components/ui/Select";
 import { useAuth } from "@/context/AuthContext";
 import { useAuthModal } from "@/context/AuthModalContext";
 import { useCart } from "@/context/CartContext";
-import { BOOK_FORMATS } from "@/lib/data/bookOptions";
 import { INDIA_STATES } from "@/lib/data/indiaStates";
 import { calculateCartPricing } from "@/lib/cart/pricing";
 import { formatPrice } from "@/utils/formatPrice";
@@ -62,10 +61,12 @@ export default function CheckoutPage() {
   const pricing = useMemo(
     () =>
       calculateCartPricing(cart.lines, (line) => {
-        const format = BOOK_FORMATS.find((item) => item.id === line.format);
+        const format = cart.catalogInfo[line.slug]?.formats?.find(
+          (item) => item.id === line.format,
+        );
         return cart.priceSnapshots[line.lineId] ?? format?.price ?? 0;
       }),
-    [cart.lines, cart.priceSnapshots],
+    [cart.lines, cart.priceSnapshots, cart.catalogInfo],
   );
 
   useEffect(() => {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 import Button from "@/components/ui/Button";
 import styles from "./CookieConsent.module.css";
 
@@ -28,13 +28,11 @@ function getSnapshot() {
 }
 
 export default function CookieConsent() {
-  const [analytics, setAnalytics] = useState(false);
   const visible = useSyncExternalStore(subscribe, getSnapshot, () => true);
 
   function saveConsent(allowAnalytics) {
     const consent = { essential: true, analytics: allowAnalytics };
     window.localStorage.setItem(CONSENT_KEY, JSON.stringify(consent));
-    setAnalytics(allowAnalytics);
     window.dispatchEvent(new Event("imotionally:cookie-consent"));
     window.dispatchEvent(
       new CustomEvent("imotionally:analytics-consent", {
@@ -54,18 +52,10 @@ export default function CookieConsent() {
       <div className={styles.copy}>
         <h2 id="cookie-consent-title">Your privacy matters</h2>
         <p id="cookie-consent-description">
-          Essential storage keeps the store working. Choose whether to allow
-          optional analytics.
+          We use essential storage to keep the store working. Allow optional
+          analytics to help us improve your experience.
         </p>
       </div>
-      <label className={styles.choice}>
-        <input
-          type="checkbox"
-          checked={analytics}
-          onChange={(event) => setAnalytics(event.target.checked)}
-        />
-        Allow analytics
-      </label>
       <div className={styles.actions}>
         <Button
           variant="secondary"
@@ -74,8 +64,8 @@ export default function CookieConsent() {
         >
           Essential only
         </Button>
-        <Button arrow={false} onClick={() => saveConsent(analytics)}>
-          Save choices
+        <Button arrow={false} onClick={() => saveConsent(true)}>
+          Allow all
         </Button>
       </div>
     </section>

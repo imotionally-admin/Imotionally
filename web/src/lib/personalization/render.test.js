@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import SARA_BOOK from "../../content/books/sara-and-the-little-fairy/book";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { normalizeBookPackage } from "../books/normalizeBook";
 import {
   boxPtToPixels,
   getCharacterPortraitPath,
@@ -13,6 +16,14 @@ import {
   renderNameTokens,
   validateRecipientName,
 } from "./render";
+
+const manifestPath = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "../../content/books/sara-and-the-little-fairy/manifest.json",
+);
+const SARA_BOOK = normalizeBookPackage(
+  JSON.parse(readFileSync(manifestPath, "utf8")),
+);
 
 describe("recipient name personalization", () => {
   it("accepts valid names and rejects short, long, or unsupported values", () => {
@@ -39,14 +50,20 @@ describe("recipient name personalization", () => {
 
 describe("book artwork selection", () => {
   it("resolves the selected skin and hair-colour variation for page and character art", () => {
-    const selection = { skinTone: "s2", hairColour: "hc2", hairStyle: "layer-cut" };
+    const selection = {
+      appearanceChoices: {
+        skinTone: "s2",
+        hairColour: "hc2",
+        hairStyle: "bob",
+      },
+    };
 
     expect(getVariantKey(SARA_BOOK, selection)).toBe("H1_S2_HC2");
     expect(getPageArtworkPath(SARA_BOOK, selection, SARA_BOOK.storyPages[0])).toBe(
-      "/book/H1_S2_HC2/H1_S2_HC2/1.jpg",
+      `/books/${SARA_BOOK.slug}/v${SARA_BOOK.build.version}/art/preview/H1_S2_HC2/1.webp`,
     );
     expect(getCharacterPortraitPath(SARA_BOOK, selection)).toBe(
-      "/book/H1_S2_HC2/H1_S2_HC2/H1_S2_HC2.jpg",
+      `/books/${SARA_BOOK.slug}/v${SARA_BOOK.build.version}/covers/portraits/H1_S2_HC2.webp`,
     );
   });
 });
@@ -113,7 +130,7 @@ describe("name line placement", () => {
     );
   });
 
-  it("reads nested page-3 lines from the book textPlacement", () => {
+  it("reads page-3 lines from the book manifest", () => {
     const layout = getPageTextLayout(SARA_BOOK, SARA_BOOK.storyPages[2]);
 
     expect(layout.placements.map(({ id }) => id)).toEqual(["p3-text"]);

@@ -1,4 +1,3 @@
-import { BOOK_FORMATS, COVER_COLORS } from "../data/bookOptions";
 import { COMMERCE_CONFIG } from "../data/commerce";
 
 export function isCartLine(value) {
@@ -13,11 +12,18 @@ export function isCartLine(value) {
     value.bookId.length > 0 &&
     typeof value.slug === "string" &&
     /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value.slug) &&
-    BOOK_FORMATS.some((format) => format.id === value.format) &&
+    (value.bookVersion === undefined ||
+      (Number.isSafeInteger(value.bookVersion) && value.bookVersion > 0)) &&
+    (value.contentHash === undefined ||
+      (typeof value.contentHash === "string" &&
+        /^[a-f0-9]{64}$/i.test(value.contentHash))) &&
+    typeof value.format === "string" &&
+    value.format.length > 0 &&
     Number.isSafeInteger(value.quantity) &&
     value.quantity >= 1 &&
     value.quantity <= COMMERCE_CONFIG.maxQuantity &&
-    COVER_COLORS.some((color) => color.id === value.coverColor) &&
+    typeof value.coverColor === "string" &&
+    value.coverColor.length > 0 &&
     personalization &&
     typeof personalization === "object" &&
     !Array.isArray(personalization) &&
@@ -40,7 +46,14 @@ export function isCartLine(value) {
         typeof character.skinTone === "string" &&
         typeof character.hairColour === "string" &&
         typeof character.hairStyle === "string" &&
-        typeof character.gender === "string",
+        typeof character.gender === "string" &&
+        (character.appearanceChoices === undefined ||
+          (character.appearanceChoices &&
+            typeof character.appearanceChoices === "object" &&
+            !Array.isArray(character.appearanceChoices) &&
+            Object.values(character.appearanceChoices).every(
+              (choice) => typeof choice === "string",
+            ))),
     )
   );
 }

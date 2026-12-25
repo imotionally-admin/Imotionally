@@ -4,7 +4,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useCart } from "@/context/CartContext";
-import { BOOK_FORMATS } from "@/lib/data/bookOptions";
 import { COMMERCE_CONFIG } from "@/lib/data/commerce";
 import {
   calculateCartPricing,
@@ -28,20 +27,19 @@ export default function CartPage() {
   const cart = useCart();
   const [lastRemoved, setLastRemoved] = useState(null);
   const [confirmClearUnreadable, setConfirmClearUnreadable] = useState(false);
-  const formatById = useMemo(
-    () => Object.fromEntries(BOOK_FORMATS.map((format) => [format.id, format])),
-    [],
-  );
   const pricing = useMemo(
     () =>
       calculateCartPricing(cart.lines, (line) => {
+        const format = cart.catalogInfo[line.slug]?.formats?.find(
+          (item) => item.id === line.format,
+        );
         return (
           cart.priceSnapshots[line.lineId] ??
-          formatById[line.format]?.price ??
+          format?.price ??
           0
         );
       }),
-    [cart.lines, cart.priceSnapshots, formatById],
+    [cart.lines, cart.priceSnapshots, cart.catalogInfo],
   );
   const pricingReady = cart.priceStatus === "verified";
   const canCheckout =
@@ -169,7 +167,15 @@ export default function CartPage() {
       ) : null}
       {cart.priceStatus === "unavailable" ? (
         <p className={styles.alert} role="alert">
-          One or more books are no longer available. Remove them to continue.
+          {cart.lines.some((line) => {
+            const current = cart.catalogInfo[line.slug];
+            return current && (
+              current.bookVersion !== line.bookVersion ||
+              current.contentHash !== line.contentHash
+            );
+          })
+            ? "A book has changed since it was added. Edit its personalization to continue."
+            : "One or more books are no longer available. Remove them to continue."}
         </p>
       ) : null}
       {cart.priceChanges.length > 0 ? (
@@ -217,7 +223,7 @@ export default function CartPage() {
         <div className={styles.lines}>
           {cart.lines.map((line) => {
             const book = cart.catalogInfo[line.slug];
-            const format = formatById[line.format];
+            const format = book?.formats?.find((item) => item.id === line.format);
             const unitPrice =
               cart.priceSnapshots[line.lineId] ?? format?.price ?? 0;
             const linePricing = calculateCartPricing([line], () => unitPrice)

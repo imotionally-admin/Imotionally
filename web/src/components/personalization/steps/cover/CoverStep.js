@@ -4,7 +4,6 @@ import Image from "next/image";
 import { useEffect, useState } from "react";
 import Icon from "@/components/ui/Icon";
 import Modal from "@/components/ui/Modal";
-import { COVER_COLORS, BOOK_FORMATS } from "@/lib/data/bookOptions";
 import { formatPrice } from "@/utils/formatPrice";
 import stepStyles from "./CoverStep.module.css";
 
@@ -19,6 +18,9 @@ export default function CoverStep({
   setCoverColorId,
   bookFormatId,
   setBookFormatId,
+  bookFormats,
+  coverColors,
+  coverImage,
   availableCoverCharacters,
   characterDetails,
   coverCharacterId,
@@ -27,16 +29,12 @@ export default function CoverStep({
   name,
   dedication,
   setDedication,
-  sender,
-  setSender,
   showDedicationError,
   setShowDedicationError,
 }) {
   const [infoTooltip, setInfoTooltip] = useState(null);
   const [zoomedCover, setZoomedCover] = useState(null);
 
-  const coverColors = COVER_COLORS;
-  const bookFormats = BOOK_FORMATS;
   const selectedCoverColor =
     coverColors.find((option) => option.id === coverColorId) ?? coverColors[0];
   const coverCharacterName =
@@ -66,7 +64,14 @@ export default function CoverStep({
     );
     const y = Math.min(rect.bottom + 8, window.innerHeight - 96);
 
-    setInfoTooltip({ id: option.id, text: option.description, x, y });
+    setInfoTooltip({
+      id: option.id,
+      text:
+        option.description ??
+        `${option.label} — details about this book format.`,
+      x,
+      y,
+    });
   }
 
   return (
@@ -94,7 +99,7 @@ export default function CoverStep({
               className={stepStyles.coverPreviewCanvas}
             >
               <Image
-                src="/CoverBook.jpg"
+                src={coverImage}
                 alt={`Back cover preview in ${selectedCoverColor.label}`}
                 fill
                 sizes="(max-width: 63.999em) 48vw, 45vw"
@@ -115,7 +120,7 @@ export default function CoverStep({
               className={stepStyles.coverPreviewCanvas}
             >
               <Image
-                src="/CoverBook.jpg"
+                src={coverImage}
                 alt={`Front cover preview for ${coverCharacterName} in ${selectedCoverColor.label}`}
                 fill
                 sizes="(max-width: 63.999em) 48vw, 45vw"
@@ -261,16 +266,6 @@ export default function CoverStep({
 
           <div className={stepStyles.coverMessageSection}>
             <div className={stepStyles.messageFields}>
-              <div className={stepStyles.senderField}>
-                <label htmlFor="dedication-sender">From (optional)</label>
-                <input
-                  id="dedication-sender"
-                  value={sender}
-                  onChange={(event) => setSender(event.target.value)}
-                  maxLength={60}
-                  autoComplete="name"
-                />
-              </div>
               <div className={stepStyles.messageTextareaGroup}>
                 <div className={stepStyles.messageHeadingRow}>
                   <label
@@ -373,7 +368,7 @@ export default function CoverStep({
             className={stepStyles.zoomModalCanvas}
           >
             <Image
-              src="/CoverBook.jpg"
+              src={coverImage}
               alt={
                 zoomedCover === "front"
                   ? `Enlarged front cover for ${coverCharacterName}`

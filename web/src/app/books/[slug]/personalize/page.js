@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import PersonalizationWizard from "@/components/personalization/PersonalizationWizard";
+import BookFonts from "@/components/personalization/BookFonts";
 import {
   getBookManifest,
   getPersonalizableBookSlugs,
@@ -29,9 +30,14 @@ async function PersonalizeBookPageContent({ params }) {
   const { slug } = await params;
   const book = getBookManifest(slug);
 
-  if (!book) {
+  if (!book?.published) {
     notFound();
   }
 
-  return <PersonalizationWizard book={book} />;
+  return (
+    <>
+      <BookFonts book={book} />
+      <PersonalizationWizard book={book} />
+    </>
+  );
 }

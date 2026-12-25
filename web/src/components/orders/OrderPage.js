@@ -7,8 +7,6 @@ import { useAuth } from "@/context/AuthContext";
 import { useAuthModal } from "@/context/AuthModalContext";
 import Button from "@/components/ui/Button";
 import { getFirebaseClient } from "@/lib/firebase/client";
-import { getBookManifest } from "@/lib/books/repository";
-import { renderNameTokens } from "@/lib/personalization/render";
 import { formatPrice } from "@/utils/formatPrice";
 import styles from "./OrderPage.module.css";
 
@@ -161,11 +159,9 @@ export default function OrderPage({ orderId }) {
   }
 
   async function downloadEbook(item) {
-    const book = getBookManifest(item.line.slug);
     const personalization = item.line.personalization;
-    const primary = book?.characters?.[0];
-    const character = personalization.characters.find((entry) => entry.id === primary?.id);
-    if (!book || !character) {
+    const character = personalization.characters[0];
+    if (!character) {
       setRetryError("The personalized digital copy is not available for this order.");
       return;
     }
@@ -174,19 +170,31 @@ export default function OrderPage({ orderId }) {
     setRetryError("");
     try {
       const { downloadPersonalizedPdf } = await import("@/lib/personalization/createPdf");
-      const names = personalization.characters.map((entry) => ({
-        id: entry.id,
-        name: entry.name,
-      }));
       await downloadPersonalizedPdf({
-        book,
+        book: { slug: item.line.slug, build: {
+          version: item.line.bookVersion,
+          contentHash: item.line.contentHash,
+        } },
         selection: {
-          skinTone: character.skinTone,
-          hairColour: character.hairColour,
-          hairStyle: character.hairStyle,
+          appearanceChoices: character.appearanceChoices ?? {
+            skinTone: character.skinTone,
+            hairColour: character.hairColour,
+            hairStyle: character.hairStyle,
+          },
         },
         name: character.name,
-        title: renderNameTokens(book.titleTemplate, names),
+        characters: personalization.characters.map((savedCharacter) => ({
+          id: savedCharacter.id,
+          name: savedCharacter.name,
+          appearanceChoices: savedCharacter.appearanceChoices ?? {
+            skinTone: savedCharacter.skinTone ?? "",
+            hairColour: savedCharacter.hairColour ?? "",
+            hairStyle: savedCharacter.hairStyle ?? "",
+          },
+        })),
+        coverCharacterId:
+          personalization.coverCharacterId ?? character.id,
+        coverColorId: item.line.coverColor,
         dedication: personalization.dedication,
         sender: personalization.sender ?? "",
       });

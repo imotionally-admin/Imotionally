@@ -10,7 +10,6 @@ import Breadcrumbs from "@/components/ui/Breadcrumbs";
 import BookCard from "./BookCard";
 import BookGallery from "./BookGallery";
 import ProductOptions from "./ProductOptions";
-import { BOOK_FORMATS } from "@/lib/data/bookOptions";
 import styles from "./BookDetail.module.css";
 
 const BENEFITS = [
@@ -109,7 +108,7 @@ function productJsonLd(book) {
     image: images,
     brand: { "@type": "Brand", name: "Imotionally" },
     url: productUrl,
-    offers: BOOK_FORMATS.map((format) => ({
+    offers: book.formats.map((format) => ({
       "@type": "Offer",
       name: format.label,
       priceCurrency: "INR",
@@ -164,7 +163,7 @@ export default function BookDetail({ book, relatedBooks = [] }) {
               </ul>
 
               <div className={styles.personalizeArea}>
-                <ProductOptions slug={book.slug} />
+                <ProductOptions slug={book.slug} priceFrom={book.priceFrom} />
               </div>
               <div id="product-faqs" className={styles.productFaqs}>
                 <Accordion items={BOOK_FAQS(book)} />

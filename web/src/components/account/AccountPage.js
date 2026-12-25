@@ -11,7 +11,6 @@ import Modal from "@/components/ui/Modal";
 import Select from "@/components/ui/Select";
 import { getAccountData, saveAccountProfile, saveAccountAddress, deleteAccountAddress } from "@/lib/account/data";
 import { INDIA_STATES } from "@/lib/data/indiaStates";
-import { getBookManifest } from "@/lib/books/repository";
 import { formatPrice } from "@/utils/formatPrice";
 import styles from "./AccountPage.module.css";
 
@@ -40,7 +39,7 @@ function getTimestamp(value) {
   return null;
 }
 
-function AccountPageContent({ auth, toast, initialTab }) {
+function AccountPageContent({ auth, toast, initialTab, books }) {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState(initialTab);
   const [data, setData] = useState(null);
@@ -105,6 +104,10 @@ function AccountPageContent({ auth, toast, initialTab }) {
     [auth.user.providerData],
   );
   const isPasswordAccount = providerIds.includes("password");
+  const booksBySlug = useMemo(
+    () => Object.fromEntries(books.map((book) => [book.slug, book])),
+    [books],
+  );
 
   async function saveProfile(event) {
     event.preventDefault();
@@ -251,7 +254,7 @@ function AccountPageContent({ auth, toast, initialTab }) {
   }
 
   function resumeStory(story) {
-    const book = getBookManifest(story.slug);
+    const book = booksBySlug[story.slug];
     if (!book) {
       toast.error("This book is no longer available to personalize.");
       return;
@@ -421,7 +424,7 @@ function AccountPageContent({ auth, toast, initialTab }) {
             ) : (
               <div className={styles.orderList}>
                 {data.stories.map((story) => {
-                  const book = getBookManifest(story.slug);
+                  const book = booksBySlug[story.slug];
                   const firstCharacter = book?.characters?.[0];
                   const childName = firstCharacter && story.draft?.characterDetails?.[firstCharacter.id]?.name;
                   return (
@@ -503,8 +506,15 @@ function AccountPageContent({ auth, toast, initialTab }) {
   );
 }
 
-export default function AccountPage({ initialTab = "profile" }) {
+export default function AccountPage({ initialTab = "profile", books }) {
   const auth = useAuth();
   const toast = useToast();
-  return <AccountPageContent auth={auth} toast={toast} initialTab={initialTab} />;
+  return (
+    <AccountPageContent
+      auth={auth}
+      toast={toast}
+      initialTab={initialTab}
+      books={books}
+    />
+  );
 }

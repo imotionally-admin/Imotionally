@@ -10,20 +10,6 @@ import { getCharacterGenderOptions } from "./genderOptions";
 import styles from "../../PersonalizationWizard.module.css";
 import stepStyles from "./CharacterStep.module.css";
 
-function getAvailableHairStyles(hairStyles) {
-  const seenCodes = new Set();
-
-  return hairStyles.filter((style) => {
-    const code = style.code ?? style.id;
-    if (seenCodes.has(code)) {
-      return false;
-    }
-
-    seenCodes.add(code);
-    return true;
-  });
-}
-
 const REQUIRED_FIELD_MESSAGE = "Please fill this field to continue";
 
 export default function CharacterStep({
@@ -37,15 +23,12 @@ export default function CharacterStep({
 }) {
   function renderCharacterEditor(currentCharacter, index) {
     const details = characterDetails[currentCharacter.id];
-    const hasPortraitSelection =
-      Boolean(details.skinTone) &&
-      Boolean(details.hairColour) &&
-      Boolean(details.hairStyle);
+    const hasPortraitSelection = currentCharacter.choices.every(
+      ({ id }) => Boolean(details.appearanceChoices[id]),
+    );
     const portraitPath = hasPortraitSelection
       ? getCharacterPortraitPath(book, {
-          skinTone: details.skinTone,
-          hairColour: details.hairColour,
-          hairStyle: details.hairStyle,
+          appearanceChoices: details.appearanceChoices,
         })
       : "";
     const nameError = showValidationErrors
@@ -59,15 +42,16 @@ export default function CharacterStep({
       !details.gender
         ? REQUIRED_FIELD_MESSAGE
         : "";
-    const skinToneError =
-      showValidationErrors && !details.skinTone ? REQUIRED_FIELD_MESSAGE : "";
-    const hairStyleError =
-      showValidationErrors && !details.hairStyle ? REQUIRED_FIELD_MESSAGE : "";
-    const hairColourError =
-      showValidationErrors && !details.hairColour ? REQUIRED_FIELD_MESSAGE : "";
+    const choiceErrors = Object.fromEntries(
+      currentCharacter.choices.map(({ id }) => [
+        id,
+        showValidationErrors && !details.appearanceChoices[id]
+          ? REQUIRED_FIELD_MESSAGE
+          : "",
+      ]),
+    );
     const genderOptions = getCharacterGenderOptions(currentCharacter);
     const nameInputId = `recipient-name-${currentCharacter.id}`;
-    const hairStyles = getAvailableHairStyles(currentCharacter.hairStyles);
 
     return (
       <div
@@ -84,7 +68,7 @@ export default function CharacterStep({
                 : `${details.name.trim() || details.gender || `Character ${index + 1}`} character preview`
             }
           >
-            {hasPortraitSelection ? (
+            {portraitPath ? (
               <Image src={portraitPath} alt="" fill sizes="14rem" priority />
             ) : (
               <div className={stepStyles.characterPortraitPlaceholder}>
@@ -137,7 +121,8 @@ export default function CharacterStep({
               ) : null}
             </div>
 
-            <div className={genderError ? stepStyles.fieldErrorGroup : undefined}>
+            {currentCharacter.gender !== "none" ? (
+              <div className={genderError ? stepStyles.fieldErrorGroup : undefined}>
               <fieldset className={stepStyles.genderGroup}>
                 <legend className={styles.fieldLabel}>Gender</legend>
                 <div className={stepStyles.genderOptions}>
@@ -174,143 +159,80 @@ export default function CharacterStep({
                   {genderError}
                 </p>
               ) : null}
-            </div>
+              </div>
+            ) : null}
 
-            <div className={skinToneError ? stepStyles.fieldErrorGroup : undefined}>
-              <fieldset className={stepStyles.characterChoiceGroup}>
-                <legend>Skin tone</legend>
-                <div className={stepStyles.colourPatches}>
-                  {currentCharacter.skinTones.map((option) => (
-                    <label
-                      key={option.id}
-                      className={`${stepStyles.characterOption} ${stepStyles.colourOption} ${
-                        details.skinTone === option.id
-                          ? stepStyles.optionSelected
-                          : ""
-                      }`}
-                    >
-                      <input
-                        type="radio"
-                        name={`skin-tone-${currentCharacter.id}`}
-                        value={option.id}
-                        checked={details.skinTone === option.id}
-                        aria-label={`${option.label} skin tone`}
-                        onChange={() =>
-                          updateCharacterDetail(
-                            currentCharacter.id,
-                            "skinTone",
-                            option.id,
-                          )
-                        }
-                      />
-                      <span
-                        className={stepStyles.patch}
-                        style={{ backgroundColor: option.color }}
-                        aria-hidden="true"
-                      />
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-              {skinToneError ? (
-                <p className={styles.errorText} role="alert">
-                  {skinToneError}
-                </p>
-              ) : null}
-            </div>
-
-            <div className={hairStyleError ? stepStyles.fieldErrorGroup : undefined}>
-              <fieldset className={stepStyles.characterChoiceGroup}>
-                <legend>Hairstyle</legend>
-                <div className={stepStyles.hairStyles}>
-                  {hairStyles.map((option) => (
-                    <label
-                      key={option.id}
-                      className={`${stepStyles.characterOption} ${stepStyles.hairStyleOption} ${
-                        details.hairStyle === option.id
-                          ? stepStyles.optionSelected
-                          : ""
-                      }`}
-                    >
-                      <input
-                        type="radio"
-                        name={`hair-style-${currentCharacter.id}`}
-                        value={option.id}
-                        checked={details.hairStyle === option.id}
-                        aria-label={option.label}
-                        onChange={() =>
-                          updateCharacterDetail(
-                            currentCharacter.id,
-                            "hairStyle",
-                            option.id,
-                          )
-                        }
-                      />
-                      {option.label.toLowerCase() === "bob" ? (
-                        <span className={stepStyles.hairStyleImage}>
-                          <Image
-                            src="/book/Hairstyle%201.jpeg"
-                            alt=""
-                            fill
-                            sizes="3rem"
+            {currentCharacter.choices.map((choice) => {
+              const hasSwatches = choice.options.some((option) => option.color);
+              return (
+                <div
+                  className={choiceErrors[choice.id] ? stepStyles.fieldErrorGroup : undefined}
+                  key={choice.id}
+                >
+                  <fieldset className={stepStyles.characterChoiceGroup}>
+                    <legend>{choice.label}</legend>
+                    <div className={hasSwatches ? stepStyles.colourPatches : stepStyles.hairStyles}>
+                      {choice.options.map((option) => (
+                        <label
+                          key={option.id}
+                          className={`${stepStyles.characterOption} ${
+                            hasSwatches ? stepStyles.colourOption : stepStyles.hairStyleOption
+                          } ${
+                            details.appearanceChoices[choice.id] === option.id
+                              ? stepStyles.optionSelected
+                              : ""
+                          }`}
+                        >
+                          <input
+                            type="radio"
+                            name={`appearance-${currentCharacter.id}-${choice.id}`}
+                            value={option.id}
+                            checked={details.appearanceChoices[choice.id] === option.id}
+                            aria-label={option.label}
+                            onChange={() =>
+                              updateCharacterDetail(
+                                currentCharacter.id,
+                                "appearanceChoices",
+                                {
+                                  ...details.appearanceChoices,
+                                  [choice.id]: option.id,
+                                },
+                              )
+                            }
                           />
-                        </span>
-                      ) : (
-                        <span>{option.label}</span>
-                      )}
-                    </label>
-                  ))}
+                          {hasSwatches ? (
+                            <span
+                              className={stepStyles.patch}
+                              style={{ backgroundColor: option.color }}
+                              aria-hidden="true"
+                            />
+                          ) : (
+                            option.id === "bob" ||
+                            option.label.toLowerCase() === "bob" ? (
+                              <span className={stepStyles.hairStyleImage}>
+                                <Image
+                                  src="/bobhair.png"
+                                  alt=""
+                                  fill
+                                  sizes="3rem"
+                                />
+                              </span>
+                            ) : (
+                              <span>{option.label}</span>
+                            )
+                          )}
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
+                  {choiceErrors[choice.id] ? (
+                    <p className={styles.errorText} role="alert">
+                      {choiceErrors[choice.id]}
+                    </p>
+                  ) : null}
                 </div>
-              </fieldset>
-              {hairStyleError ? (
-                <p className={styles.errorText} role="alert">
-                  {hairStyleError}
-                </p>
-              ) : null}
-            </div>
-
-            <div className={hairColourError ? stepStyles.fieldErrorGroup : undefined}>
-              <fieldset className={stepStyles.characterChoiceGroup}>
-                <legend>Hair color</legend>
-                <div className={stepStyles.colourPatches}>
-                  {currentCharacter.hairColours.map((option) => (
-                    <label
-                      key={option.id}
-                      className={`${stepStyles.characterOption} ${stepStyles.colourOption} ${
-                        details.hairColour === option.id
-                          ? stepStyles.optionSelected
-                          : ""
-                      }`}
-                    >
-                      <input
-                        type="radio"
-                        name={`hair-colour-${currentCharacter.id}`}
-                        value={option.id}
-                        checked={details.hairColour === option.id}
-                        aria-label={`${option.label} hair color`}
-                        onChange={() =>
-                          updateCharacterDetail(
-                            currentCharacter.id,
-                            "hairColour",
-                            option.id,
-                          )
-                        }
-                      />
-                      <span
-                        className={stepStyles.patch}
-                        style={{ backgroundColor: option.color }}
-                        aria-hidden="true"
-                      />
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-              {hairColourError ? (
-                <p className={styles.errorText} role="alert">
-                  {hairColourError}
-                </p>
-              ) : null}
-            </div>
+              );
+            })}
           </div>
         </div>
       </div>

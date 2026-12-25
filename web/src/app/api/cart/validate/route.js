@@ -1,5 +1,4 @@
 import { getBookManifest } from "@/lib/books/repository";
-import { BOOK_FORMATS } from "@/lib/data/bookOptions";
 import { isCartLine } from "@/lib/cart/cartLine";
 
 export async function POST(request) {
@@ -22,8 +21,20 @@ export async function POST(request) {
 
   const items = payload.lines.map((line) => {
     const book = getBookManifest(line.slug);
-    const format = BOOK_FORMATS.find((item) => item.id === line.format);
-    const available = Boolean(book?.published && book.id === line.bookId && format);
+    const format = book?.formats.find((item) => item.id === line.format);
+    const coverColor = book?.coverColors.find(
+      (item) => item.id === line.coverColor,
+    );
+    const contentMatches =
+      line.bookVersion === book?.build.version &&
+      line.contentHash === book?.build.contentHash;
+    const available = Boolean(
+      book?.published &&
+        book.id === line.bookId &&
+        format &&
+        coverColor &&
+        contentMatches,
+    );
 
     return {
       lineId: line.lineId,
@@ -37,6 +48,9 @@ export async function POST(request) {
             description: book.description,
             ageGroup: book.ageGroup,
             coverImage: book.coverImage,
+            formats: book.formats,
+            bookVersion: book.build.version,
+            contentHash: book.build.contentHash,
           }
         : null,
     };

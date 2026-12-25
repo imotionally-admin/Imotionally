@@ -8,6 +8,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/context/ToastContext";
 import { savePersonalizationStory } from "@/lib/account/data";
 import {
+  normalizeRecipientName,
   renderNameTokens,
   validateRecipientName,
 } from "@/lib/personalization/render";
@@ -18,7 +19,6 @@ import styles from "./PersonalizationWizard.module.css";
 import CharacterStep from "./steps/character/CharacterStep";
 import CoverStep from "./steps/cover/CoverStep";
 import ReviewStep from "./steps/review/ReviewStep";
-import { BOOK_FORMATS, COVER_COLORS } from "@/lib/data/bookOptions";
 import { COMMERCE_CONFIG } from "@/lib/data/commerce";
 
 const STEPS = [
@@ -33,21 +33,30 @@ function createCharacterDetails(book) {
       item.id,
       {
         name: "",
-        skinTone: "",
-        hairColour: "",
-        hairStyle: "",
+        appearanceChoices: Object.fromEntries(
+          item.choices.map(({ id }) => [id, ""]),
+        ),
         gender: "",
       },
     ]),
   );
 }
 
+function normalizeCharacterDetails(character, details) {
+  const appearanceChoices =
+    details.appearanceChoices ??
+    Object.fromEntries(
+      character.choices.map(({ id }) => [id, details[id] ?? ""]),
+    );
+  return { ...details, appearanceChoices };
+}
+
 function isValidPersonalizationDraft(draft, book) {
   if (!draft || typeof draft !== "object" || Array.isArray(draft)) return false;
-  if (!COVER_COLORS.some((option) => option.id === draft.coverColorId)) {
+  if (!book.coverColors.some((option) => option.id === draft.coverColorId)) {
     return false;
   }
-  if (!BOOK_FORMATS.some((option) => option.id === draft.bookFormatId)) {
+  if (!book.formats.some((option) => option.id === draft.bookFormatId)) {
     return false;
   }
   if (!book.characters.some((item) => item.id === draft.coverCharacterId)) {
@@ -75,19 +84,14 @@ function isValidPersonalizationDraft(draft, book) {
       return false;
     }
 
+    const normalizedDetails = normalizeCharacterDetails(character, details);
     return (
       typeof details.name === "string" &&
-      typeof details.skinTone === "string" &&
-      (!details.skinTone ||
-        character.skinTones.some((option) => option.id === details.skinTone)) &&
-      typeof details.hairColour === "string" &&
-      (!details.hairColour ||
-        character.hairColours.some(
-          (option) => option.id === details.hairColour,
-        )) &&
-      typeof details.hairStyle === "string" &&
-      (!details.hairStyle ||
-        character.hairStyles.some((option) => option.id === details.hairStyle)) &&
+      character.choices.every(({ id, options }) =>
+        typeof normalizedDetails.appearanceChoices[id] === "string" &&
+        (!normalizedDetails.appearanceChoices[id] ||
+          options.some((option) => option.id === normalizedDetails.appearanceChoices[id])),
+      ) &&
       typeof details.gender === "string" &&
       (!details.gender ||
         getCharacterGenderOptions(character).some(
@@ -111,12 +115,12 @@ export default function PersonalizationWizard({ book }) {
   const requestedStep = searchParams.get("step");
   const requestedFormatId = searchParams.get("format");
   const requestedQuantity = Number(searchParams.get("quantity"));
-  const initialFormatId = BOOK_FORMATS.some(
+  const initialFormatId = book.formats.some(
     (option) => option.id === requestedFormatId,
   )
     ? requestedFormatId
-    : BOOK_FORMATS.find((option) => option.id === "soft-cover")?.id ??
-      BOOK_FORMATS[0].id;
+    : book.formats.find((option) => option.id === "soft-cover")?.id ??
+      book.formats[0].id;
   const initialQuantity =
     Number.isSafeInteger(requestedQuantity) &&
     requestedQuantity > 0 &&
@@ -126,8 +130,8 @@ export default function PersonalizationWizard({ book }) {
   const [step, setStep] = useState(0);
   const [coverColorId, setCoverColorId] = useState(
     () =>
-      COVER_COLORS.find((option) => option.color === book.cover.color)?.id ??
-      COVER_COLORS[0].id,
+      book.coverColors.find((option) => option.color === book.cover.color)?.id ??
+      book.coverColors[0].id,
   );
   const [bookFormatId, setBookFormatId] = useState(initialFormatId);
   const [quantity, setQuantity] = useState(initialQuantity);
@@ -180,9 +184,14 @@ export default function PersonalizationWizard({ book }) {
         if (restoredDetails[item.id]) {
           restoredDetails[item.id] = {
             name: item.name,
-            skinTone: item.skinTone,
-            hairColour: item.hairColour,
-            hairStyle: item.hairStyle,
+            appearanceChoices: {
+              ...restoredDetails[item.id].appearanceChoices,
+              ...(item.appearanceChoices ?? {
+                skinTone: item.skinTone,
+                hairColour: item.hairColour,
+                hairStyle: item.hairStyle,
+              }),
+            },
             gender: item.gender,
           };
         }
@@ -258,7 +267,17 @@ export default function PersonalizationWizard({ book }) {
     setBookFormatId(draft.bookFormatId);
     setQuantity(draft.quantity ?? initialQuantity);
     setCoverCharacterId(draft.coverCharacterId);
-    setCharacterDetails(draft.characterDetails);
+    setCharacterDetails(
+      Object.fromEntries(
+        book.characters.map((item) => [
+          item.id,
+          normalizeCharacterDetails(
+            item,
+            draft.characterDetails[item.id],
+          ),
+        ]),
+      ),
+    );
     setDedication(draft.dedication);
     setSender(draft.sender ?? "");
     setSavedDraftSignature(
@@ -282,32 +301,41 @@ export default function PersonalizationWizard({ book }) {
 
   const primaryCharacterDetails = characterDetails[character.id];
   const selectedCoverColor =
-    COVER_COLORS.find((option) => option.id === coverColorId) ??
-    COVER_COLORS[0];
+    book.coverColors.find((option) => option.id === coverColorId) ??
+    book.coverColors[0];
   const selectedBookFormat =
-    BOOK_FORMATS.find((option) => option.id === bookFormatId) ??
-    BOOK_FORMATS[0];
+    book.formats.find((option) => option.id === bookFormatId) ??
+    book.formats[0];
   const coverCharacter =
     book.characters.find((item) => item.id === coverCharacterId) ?? character;
   const coverCharacterDetails = characterDetails[coverCharacter.id];
-  const coverCharacterName = coverCharacterDetails.name.trim() || "Your name";
+  const coverCharacterName =
+    normalizeRecipientName(
+      coverCharacterDetails.name,
+      coverCharacter.nameField,
+    ) || "Your name";
   const availableCoverCharacters = book.characters;
   const coverTitleTemplate = book.titleTemplate.replace(
-    /\{\{c\d+\.name\}\}/,
+    /\{\{[a-z][a-z0-9_-]*\.name\}\}/,
     `{{${coverCharacter.id}.name}}`,
   );
   const coverTitle = renderNameTokens(
     coverTitleTemplate,
     availableCoverCharacters.map((item) => ({
       id: item.id,
-      name: characterDetails[item.id].name.trim() || "Your name",
+      name:
+        normalizeRecipientName(
+          characterDetails[item.id].name,
+          item.nameField,
+        ) || "Your name",
     })),
   );
-  const name = primaryCharacterDetails.name;
+  const name = normalizeRecipientName(
+    primaryCharacterDetails.name,
+    character.nameField,
+  );
   const selection = {
-    skinTone: primaryCharacterDetails.skinTone,
-    hairColour: primaryCharacterDetails.hairColour,
-    hairStyle: primaryCharacterDetails.hairStyle,
+    appearanceChoices: primaryCharacterDetails.appearanceChoices,
   };
   const title = renderNameTokens(book.titleTemplate, [
     { id: character.id, name: name.trim() || "Your name" },
@@ -344,9 +372,9 @@ export default function PersonalizationWizard({ book }) {
         return (
           validateRecipientName(details.name, item.nameField) ||
           (item.gender !== "none" && !details.gender) ||
-          !details.skinTone ||
-          !details.hairStyle ||
-          !details.hairColour
+          item.choices.some(
+            ({ id }) => !details.appearanceChoices[id],
+          )
         );
       });
 
@@ -472,7 +500,16 @@ export default function PersonalizationWizard({ book }) {
         book,
         selection,
         name: name.trim(),
-        title: coverTitle,
+        characters: book.characters.map((item) => ({
+          id: item.id,
+          name: normalizeRecipientName(
+            characterDetails[item.id].name,
+            item.nameField,
+          ),
+          appearanceChoices: characterDetails[item.id].appearanceChoices,
+        })),
+        coverCharacterId,
+        coverColorId,
         dedication: dedication.trim(),
         sender: sender.trim(),
       });
@@ -492,19 +529,40 @@ export default function PersonalizationWizard({ book }) {
       const details = characterDetails[item.id];
       return {
         id: item.id,
-        name: details.name.trim(),
-        skinTone: details.skinTone,
-        skinToneLabel:
-          item.skinTones.find((option) => option.id === details.skinTone)?.label ??
-          "",
-        hairColour: details.hairColour,
-        hairColourLabel:
-          item.hairColours.find((option) => option.id === details.hairColour)
-            ?.label ?? "",
-        hairStyle: details.hairStyle,
-        hairStyleLabel:
-          item.hairStyles.find((option) => option.id === details.hairStyle)
-            ?.label ?? "",
+        name: normalizeRecipientName(details.name, item.nameField),
+        appearanceChoices: { ...details.appearanceChoices },
+        appearanceChoiceLabels: Object.fromEntries(
+          item.choices.map(({ id, options }) => [
+            id,
+            options.find(
+              (option) => option.id === details.appearanceChoices[id],
+            )?.label ?? "",
+          ]),
+        ),
+        skinTone: details.appearanceChoices.skinTone ?? "",
+        hairColour: details.appearanceChoices.hairColour ?? "",
+        hairStyle: details.appearanceChoices.hairStyle ?? "",
+        skinToneLabel: details.appearanceChoices.skinTone
+          ? item.choices
+              .find(({ id }) => id === "skinTone")
+              ?.options.find(
+                (option) => option.id === details.appearanceChoices.skinTone,
+              )?.label ?? ""
+          : "",
+        hairColourLabel: details.appearanceChoices.hairColour
+          ? item.choices
+              .find(({ id }) => id === "hairColour")
+              ?.options.find(
+                (option) => option.id === details.appearanceChoices.hairColour,
+              )?.label ?? ""
+          : "",
+        hairStyleLabel: details.appearanceChoices.hairStyle
+          ? item.choices
+              .find(({ id }) => id === "hairStyle")
+              ?.options.find(
+                (option) => option.id === details.appearanceChoices.hairStyle,
+              )?.label ?? ""
+          : "",
         gender: details.gender,
       };
     });
@@ -513,6 +571,8 @@ export default function PersonalizationWizard({ book }) {
       lineId,
       bookId: book.id,
       slug: book.slug,
+      bookVersion: book.build.version,
+      contentHash: book.build.contentHash,
       format: bookFormatId,
       quantity,
       coverColor: coverColorId,
@@ -520,7 +580,10 @@ export default function PersonalizationWizard({ book }) {
         characters,
         dedication: dedication.trim(),
         sender: sender.trim(),
-        coverName: coverCharacterDetails.name.trim(),
+        coverName: normalizeRecipientName(
+          coverCharacterDetails.name,
+          coverCharacter.nameField,
+        ),
         coverCharacterId,
       },
     };
@@ -580,6 +643,9 @@ export default function PersonalizationWizard({ book }) {
           setCoverColorId={setCoverColorId}
           bookFormatId={bookFormatId}
           setBookFormatId={setBookFormatId}
+          bookFormats={book.formats}
+          coverColors={book.coverColors}
+          coverImage={book.coverImage}
           availableCoverCharacters={availableCoverCharacters}
           characterDetails={characterDetails}
           coverCharacterId={coverCharacterId}

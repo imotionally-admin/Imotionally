@@ -1,12 +1,3 @@
-const DEFAULT_LINE_STYLE = {
-  fontFamily: "Book Antiqua",
-  sizePt: 18,
-  lineHeightPt: 22,
-  color: "#000000",
-  align: "left",
-  valign: "middle",
-};
-
 const ALIGN_TO_JUSTIFY = {
   left: "flex-start",
   center: "center",
@@ -36,11 +27,27 @@ export function validateRecipientName(value, nameField) {
     return `Please enter no more than ${nameField.maxLength} characters.`;
   }
 
-  if (!/^[A-Za-z]+$/.test(name)) {
+  let matchesPattern = false;
+  try {
+    matchesPattern = new RegExp(nameField.pattern).test(name);
+  } catch {
+    return "This name format is not supported.";
+  }
+  if (!matchesPattern) {
     return "Use letters only.";
   }
 
   return "";
+}
+
+export function normalizeRecipientName(value, nameField) {
+  const name = value.trim();
+  if (nameField.casing === "upper") return name.toUpperCase();
+  if (nameField.casing === "lower") return name.toLowerCase();
+  if (nameField.casing === "title") {
+    return name.replace(/\b\p{L}/gu, (letter) => letter.toUpperCase());
+  }
+  return name;
 }
 
 export function renderNameTokens(template, characters) {
@@ -48,22 +55,14 @@ export function renderNameTokens(template, characters) {
     characters.map((character) => [character.id, character.name]),
   );
 
-  return template.replace(/\{\{(c\d+)\.name\}\}/g, (token, characterId) => {
+  return template.replace(/\{\{([a-z][a-z0-9_-]*)\.name\}\}/g, (token, characterId) => {
     return namesById[characterId] ?? token;
   });
 }
 
-export function getTextPlacement(book) {
-  if (!book?.textPlacement) {
-    throw new Error(`Book "${book?.slug ?? "unknown"}" is missing textPlacement.`);
-  }
-
-  return book.textPlacement;
-}
-
 export function getCanvasSize(canvas) {
   if (!canvas?.widthPt) {
-    throw new Error("textPlacement canvas needs a widthPt value.");
+    throw new Error("Book canvas needs a widthPt value.");
   }
 
   const widthPt = canvas.widthPt;
@@ -74,7 +73,7 @@ export function getCanvasSize(canvas) {
       : null);
 
   if (!heightPt) {
-    throw new Error("textPlacement canvas needs heightPt, or widthPx and heightPx.");
+    throw new Error("Book canvas needs heightPt, or widthPx and heightPx.");
   }
 
   return {
@@ -104,37 +103,23 @@ export function boxPtToPixels(boxPt, transform) {
   };
 }
 
-function getBoxPt(placement, canvas) {
-  if (placement.boxPt) {
-    return placement.boxPt;
-  }
-
-  if (placement.boxPx && canvas.widthPx && canvas.heightPx) {
-    return {
-      x: (placement.boxPx.x / canvas.widthPx) * canvas.widthPt,
-      y: (placement.boxPx.y / canvas.heightPx) * canvas.heightPt,
-      w: (placement.boxPx.w / canvas.widthPx) * canvas.widthPt,
-      h: (placement.boxPx.h / canvas.heightPx) * canvas.heightPt,
-    };
-  }
-
-  throw new Error(`Placement "${placement.id}" needs a boxPt value.`);
-}
-
 export function getPageTextLayout(book, page) {
-  const textPlacement = getTextPlacement(book);
-  const pageLayout = textPlacement.pages.find(
-    (entry) => entry.id === `page-${page.artwork}`,
+  const pageLayout = book.pages.find(
+    (entry) => entry.number === page.artwork || entry.id === page.id,
   );
-  const canvas = getCanvasSize(pageLayout?.canvas ?? textPlacement.canvas);
-  const defaults = { ...DEFAULT_LINE_STYLE, ...textPlacement.defaults };
+  const fontFamilies = new Map(
+    book.fonts.map((font) => [font.id, font.family]),
+  );
+  const canvas = getCanvasSize(book.canvas);
   const placements = (pageLayout?.lines ?? []).map((line) => {
-    const merged = { ...defaults, ...line };
-
+    const fontFamily = fontFamilies.get(line.fontId);
+    if (!fontFamily) {
+      throw new Error(`Book "${book.slug}" is missing font "${line.fontId}".`);
+    }
     return {
-      ...merged,
-      align: normalizeAlign(merged.align),
-      boxPt: getBoxPt(merged, canvas),
+      ...line,
+      align: normalizeAlign(line.align),
+      fontFamily,
     };
   });
 
@@ -146,7 +131,7 @@ export function getPageTextLayout(book, page) {
 
 export function getPlacementBox(placement, canvas) {
   const { widthPt, heightPt } = getCanvasSize(canvas);
-  const boxPt = getBoxPt(placement, { ...canvas, widthPt, heightPt });
+  const boxPt = placement.boxPt;
 
   return {
     x: (boxPt.x / widthPt) * 100,
@@ -204,6 +189,21 @@ export function splitTextIntoBlocks(value, blockCount) {
 }
 
 export function getVariantKey(book, selection) {
+  if (book.variants && book.choices) {
+    const selectedChoices = selection.appearanceChoices ?? selection;
+    const codes = book.variants.keyOrder.map((choiceId) => {
+      const selectedId = selectedChoices[choiceId];
+      const option = book.choices[choiceId]?.options.find(
+        (item) => item.id === selectedId,
+      );
+      if (!option) {
+        throw new Error(`Unknown "${choiceId}" appearance selection for "${book.slug}".`);
+      }
+      return option.code;
+    });
+    return codes.join(book.variants.separator);
+  }
+
   const character = book.characters[0];
   const skinTone = character.skinTones.find((option) => option.id === selection.skinTone);
   const hairColour = character.hairColours.find((option) => option.id === selection.hairColour);
@@ -230,6 +230,9 @@ export function getPageArtworkPath(book, selection, page) {
 
 export function getCharacterPortraitPath(book, selection) {
   const variant = getVariantKey(book, selection);
+  if (book.artwork.portraitFile.startsWith("/")) {
+    return book.artwork.portraitFile.replaceAll("{variant}", variant);
+  }
   const fileName = book.artwork.portraitFile.replace("{variant}", variant);
   return getBookArtworkPath(book, selection, fileName);
 }

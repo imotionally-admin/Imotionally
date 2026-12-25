@@ -51,6 +51,15 @@ const nextConfig = {
         headers: securityHeaders,
       },
       {
+        source: "/books/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=31536000, immutable",
+          },
+        ],
+      },
+      {
         source: "/cart/:path*",
         headers: [{ key: "Cache-Control", value: "private, no-store" }],
       },

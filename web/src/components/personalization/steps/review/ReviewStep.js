@@ -86,7 +86,7 @@ export default function ReviewStep({
                 className={stepStyles.mobileCoverCanvas}
               >
                 <Image
-                  src="/CoverBook.jpg"
+                  src={book.coverImage}
                   alt={`Back cover preview in ${selectedCoverColor.label}`}
                   fill
                   sizes="(max-width: 63.999em) 48vw, 32vw"
@@ -99,7 +99,7 @@ export default function ReviewStep({
                 className={stepStyles.mobileCoverCanvas}
               >
                 <Image
-                  src="/CoverBook.jpg"
+                  src={book.coverImage}
                   alt={`Front cover preview for ${coverCharacterName} in ${selectedCoverColor.label}`}
                   fill
                   sizes="(max-width: 63.999em) 48vw, 32vw"
@@ -195,23 +195,21 @@ export default function ReviewStep({
                 .slice(0, visibleCharacterCount)
                 .map((item, index) => {
                   const details = characterDetails[item.id];
-                  const skinTone = item.skinTones.find(
-                    (option) => option.id === details.skinTone,
-                  )?.label;
-                  const hairColour = item.hairColours.find(
-                    (option) => option.id === details.hairColour,
-                  )?.label;
-                  const hairStyle = item.hairStyles.find(
-                    (option) => option.id === details.hairStyle,
-                  )?.label;
+                  const appearance = item.choices
+                    .map(({ id, label, options }) => {
+                      const option = options.find(
+                        (choice) =>
+                          choice.id === details.appearanceChoices[id],
+                      );
+                      return option ? `${option.label} ${label.toLowerCase()}` : "";
+                    })
+                    .filter(Boolean)
+                    .join(" · ");
 
                   return (
                     <li key={item.id}>
                       <strong>{details.name || `Character ${index + 1}`}</strong>
-                      <span>
-                        {" "}
-                        · {skinTone} skin · {hairColour} hair · {hairStyle}
-                      </span>
+                      {appearance ? <span> · {appearance}</span> : null}
                     </li>
                   );
                 })}
