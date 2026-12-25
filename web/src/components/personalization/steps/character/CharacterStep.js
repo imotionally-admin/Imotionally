@@ -69,7 +69,7 @@ export default function CharacterStep({
             }
           >
             {portraitPath ? (
-              <Image src={portraitPath} alt="" fill sizes="14rem" priority />
+              <Image src={portraitPath} alt="" fill sizes="14rem" priority unoptimized />
             ) : (
               <div className={stepStyles.characterPortraitPlaceholder}>
                 <Icon name="user" size="lg" />
@@ -215,6 +215,7 @@ export default function CharacterStep({
                                   alt=""
                                   fill
                                   sizes="3rem"
+                                  unoptimized
                                 />
                               </span>
                             ) : (

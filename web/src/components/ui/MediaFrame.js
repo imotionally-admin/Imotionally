@@ -10,6 +10,7 @@ export default function MediaFrame({
   sizes,
   loading,
   priority = false,
+  unoptimized = false,
   className = "",
 }) {
   return (
@@ -22,6 +23,7 @@ export default function MediaFrame({
           sizes={sizes}
           loading={loading}
           priority={priority}
+          unoptimized={unoptimized}
           className={styles.image}
         />
       ) : (

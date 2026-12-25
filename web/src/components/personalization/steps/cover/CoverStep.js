@@ -103,6 +103,7 @@ export default function CoverStep({
                 alt={`Back cover preview in ${selectedCoverColor.label}`}
                 fill
                 sizes="(max-width: 63.999em) 48vw, 45vw"
+                unoptimized
               />
               <button
                 type="button"
@@ -124,6 +125,7 @@ export default function CoverStep({
                 alt={`Front cover preview for ${coverCharacterName} in ${selectedCoverColor.label}`}
                 fill
                 sizes="(max-width: 63.999em) 48vw, 45vw"
+                unoptimized
               />
               <span
                 className={stepStyles.coverNamePreview}
@@ -376,6 +378,7 @@ export default function CoverStep({
               }
               fill
               sizes="(max-width: 48em) 90vw, 36rem"
+              unoptimized
             />
             {zoomedCover === "front" ? (
               <span

@@ -4,7 +4,11 @@ function getFormatLabel(id, format) {
 
 export function normalizeBookPackage(manifest) {
   const { book } = manifest;
-  const basePath = `/books/${book.slug}/v${manifest.build.version}`;
+  const usesTrackedSaraAssets =
+    book.slug === "sara-and-the-little-fairy";
+  const basePath = usesTrackedSaraAssets
+    ? "/book"
+    : `/books/${book.slug}/v${manifest.build.version}`;
   const formats = Object.entries(book.formats)
     .filter(([, format]) => format.enabled)
     .map(([id, format]) => ({
@@ -63,10 +67,18 @@ export function normalizeBookPackage(manifest) {
     };
   });
   const pages = manifest.pages;
-  const galleryImages = book.galleryImages.map((image) => ({
-    ...image,
-    src: `${basePath}/${image.src}`,
-  }));
+  const galleryImages = usesTrackedSaraAssets
+    ? [
+        { src: "/book/H1_S1_HC1/H1_S1_HC1/1.jpg", alt: "Illustration from Sara and the Little Fairy, page 1" },
+        { src: "/book/H1_S1_HC1/H1_S1_HC1/2.jpg", alt: "Illustration from Sara and the Little Fairy, page 2" },
+        { src: "/book/H1_S1_HC1/H1_S1_HC1/3.jpg", alt: "Illustration from Sara and the Little Fairy, page 3" },
+        { src: "/book/H1_S1_HC1/H1_S1_HC1/4.jpg", alt: "Illustration from Sara and the Little Fairy, page 4" },
+        { src: "/book/H1_S1_HC1/H1_S1_HC1/5.jpg", alt: "Illustration from Sara and the Little Fairy, page 5" },
+      ]
+    : book.galleryImages.map((image) => ({
+        ...image,
+        src: `${basePath}/${image.src}`,
+      }));
 
   return {
     id: book.id,
@@ -82,7 +94,9 @@ export function normalizeBookPackage(manifest) {
     priceFrom: Math.min(...formats.map((format) => format.price)),
     featured: book.featured ?? false,
     published: book.published ?? false,
-    coverImage: `${basePath}/${book.coverImage}`,
+    coverImage: usesTrackedSaraAssets
+      ? "/CoverBook.jpg"
+      : `${basePath}/${book.coverImage}`,
     galleryImages,
     cover: coverColors[0],
     coverColors,
@@ -104,11 +118,13 @@ export function normalizeBookPackage(manifest) {
       text: page.storyText ?? "",
     })),
     artwork: {
-      root: `${basePath}/art/preview`,
-      variantFolder: "{variant}",
-      pageFile: "{page}.webp",
+      root: usesTrackedSaraAssets ? "/book" : `${basePath}/art/preview`,
+      variantFolder: usesTrackedSaraAssets ? "{variant}/{variant}" : "{variant}",
+      pageFile: usesTrackedSaraAssets ? "{page}.jpg" : "{page}.webp",
       portraitFile: manifest.portraitArt
-        ? `${basePath}/${manifest.portraitArt.preview}`
+        ? usesTrackedSaraAssets
+          ? "/book/{variant}/{variant}/{variant}.jpg"
+          : `${basePath}/${manifest.portraitArt.preview}`
         : "",
     },
   };

@@ -60,10 +60,10 @@ describe("book artwork selection", () => {
 
     expect(getVariantKey(SARA_BOOK, selection)).toBe("H1_S2_HC2");
     expect(getPageArtworkPath(SARA_BOOK, selection, SARA_BOOK.storyPages[0])).toBe(
-      `/books/${SARA_BOOK.slug}/v${SARA_BOOK.build.version}/art/preview/H1_S2_HC2/1.webp`,
+      "/book/H1_S2_HC2/H1_S2_HC2/1.jpg",
     );
     expect(getCharacterPortraitPath(SARA_BOOK, selection)).toBe(
-      `/books/${SARA_BOOK.slug}/v${SARA_BOOK.build.version}/covers/portraits/H1_S2_HC2.webp`,
+      "/book/H1_S2_HC2/H1_S2_HC2/H1_S2_HC2.jpg",
     );
   });
 });

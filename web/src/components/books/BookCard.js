@@ -17,6 +17,7 @@ export default function BookCard({ book, loading = "lazy" }) {
           label={book.title}
           sizes={COVER_SIZES}
           loading={loading}
+          unoptimized
           className={styles.cover}
         />
         <div className={styles.body}>

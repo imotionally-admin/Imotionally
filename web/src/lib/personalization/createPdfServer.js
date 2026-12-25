@@ -27,12 +27,17 @@ const requestSchema = z.object({
 
 const PRIVATE_ASSET_ROOT = path.resolve(process.cwd(), "private-assets");
 const PUBLIC_ASSET_ROOT = path.resolve(process.cwd(), "public", "books");
+const PUBLIC_BOOK_ROOT = path.resolve(process.cwd(), "public");
 
 function fillPattern(pattern, values) {
   return Object.entries(values).reduce(
     (result, [key, value]) => result.replaceAll(`{${key}}`, String(value)),
     pattern,
   );
+}
+
+async function readSaraPublicAsset(relative) {
+  return readContainedFile(PUBLIC_BOOK_ROOT, relative);
 }
 
 async function readContainedFile(root, relative) {
@@ -222,15 +227,22 @@ export async function createPersonalizedPdf(slug, input) {
   if (!portraitPattern) {
     throw new Error("This book is missing print-ready character artwork.");
   }
-  const portraitPath = fillPattern(portraitPattern, { variant });
-  const portrait = await readContainedFile(
-    PRIVATE_ASSET_ROOT,
-    path.join(
-      book.slug,
-      `v${book.build.version}`,
-      portraitPath.replace(/^art[\\/]+print[\\/]+/, ""),
-    ),
-  );
+  let portrait;
+  if (book.slug === "sara-and-the-little-fairy") {
+    portrait = await readSaraPublicAsset(
+      path.join("book", variant, `${variant}`, `${variant}.jpg`),
+    );
+  } else {
+    const portraitPath = fillPattern(portraitPattern, { variant });
+    portrait = await readContainedFile(
+      PRIVATE_ASSET_ROOT,
+      path.join(
+        book.slug,
+        `v${book.build.version}`,
+        portraitPath.replace(/^art[\\/]+print[\\/]+/, ""),
+      ),
+    );
+  }
   const titleTemplate = book.titleTemplate.replace(
     new RegExp(`\\{\\{${book.characters[0].id}\\.name\\}\\}`),
     `{{${coverCharacter.id}.name}}`,
@@ -245,18 +257,25 @@ export async function createPersonalizedPdf(slug, input) {
 
   for (const page of book.pages) {
     pdf.addPage([canvas.widthPt, canvas.heightPt]);
-    const printPath = fillPattern(page.printArt, {
-      variant,
-      page: page.number,
-    });
-    const artwork = await readContainedFile(
-      PRIVATE_ASSET_ROOT,
-      path.join(
-        book.slug,
-        `v${book.build.version}`,
-        printPath.replace(/^art[\\/]+print[\\/]+/, ""),
-      ),
-    );
+    let artwork;
+    if (book.slug === "sara-and-the-little-fairy") {
+      artwork = await readSaraPublicAsset(
+        path.join("book", variant, `${variant}`, `${page.number}.jpg`),
+      );
+    } else {
+      const printPath = fillPattern(page.printArt, {
+        variant,
+        page: page.number,
+      });
+      artwork = await readContainedFile(
+        PRIVATE_ASSET_ROOT,
+        path.join(
+          book.slug,
+          `v${book.build.version}`,
+          printPath.replace(/^art[\\/]+print[\\/]+/, ""),
+        ),
+      );
+    }
     pdf.addImage(artwork, "JPEG", 0, 0, canvas.widthPt, canvas.heightPt);
     addTextLines(pdf, { ...page, fonts: book.fonts }, characters);
   }

@@ -41,6 +41,7 @@ export default function BookGallery({ title, images = FALLBACK_IMAGES }) {
                   fill
                   sizes="(max-width: 40em) 18vw, 4.5rem"
                   className={styles.thumbnailImage}
+                  unoptimized
                 />
               </button>
             </li>
@@ -61,6 +62,7 @@ export default function BookGallery({ title, images = FALLBACK_IMAGES }) {
               sizes="(min-width: 56em) 42vw, 100vw"
               src={currentImage.src}
               className={styles.coverImage}
+              unoptimized
             />
           </button>
 
@@ -104,6 +106,7 @@ export default function BookGallery({ title, images = FALLBACK_IMAGES }) {
             fill
             sizes="(min-width: 56em) 38rem, 90vw"
             className={styles.coverImage}
+            unoptimized
           />
         </div>
       </Modal>

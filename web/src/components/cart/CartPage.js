@@ -237,6 +237,7 @@ export default function CartPage() {
                     alt={`${book?.title ?? "Personalized book"} cover`}
                     fill
                     sizes="(max-width: 55.999em) 8rem, 11rem"
+                    unoptimized
                   />
                 </div>
                 <div className={styles.lineContent}>

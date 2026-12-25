@@ -90,6 +90,7 @@ export default function ReviewStep({
                   alt={`Back cover preview in ${selectedCoverColor.label}`}
                   fill
                   sizes="(max-width: 63.999em) 48vw, 32vw"
+                  unoptimized
                 />
               </div>
               <figcaption>Back cover</figcaption>
@@ -103,6 +104,7 @@ export default function ReviewStep({
                   alt={`Front cover preview for ${coverCharacterName} in ${selectedCoverColor.label}`}
                   fill
                   sizes="(max-width: 63.999em) 48vw, 32vw"
+                  unoptimized
                 />
               </div>
               <figcaption>Front cover</figcaption>
@@ -129,6 +131,7 @@ export default function ReviewStep({
                       alt={`Illustration for page ${pageIndex + 1} of ${book.title}`}
                       fill
                       sizes="(max-width: 63.999em) 100vw, 65vw"
+                      unoptimized
                       priority={pageIndex === 0}
                     />
                     <PageTextOverlay
@@ -152,6 +155,7 @@ export default function ReviewStep({
                   aria-hidden="true"
                   fill
                   sizes="(max-width: 63.999em) 100vw, 65vw"
+                  unoptimized
                   className={stepStyles.lockedArtwork}
                 />
                 <div className={stepStyles.lockedMessage}>
